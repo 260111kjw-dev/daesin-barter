@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="돈 없이 물건을 주고받는 대전대신고 학생 물물교환.">
+  <title>물물교환</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#app">본문으로 건너뛰기</a>
+
+  <header class="site-header">
+    <nav class="nav" aria-label="주요 메뉴">
+      <a class="brand" href="#/" aria-label="물물교환 홈">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h14m-4-4 4 4-4 4M19 15H5m4-4-4 4 4 4"/></svg>
+        </span>
+        <span class="brand-name">물물교환</span>
+      </a>
+      <div class="nav-links" id="nav-links"></div>
+    </nav>
+  </header>
+
+  <main id="app" class="app" tabindex="-1">
+    <div class="boot" aria-hidden="true">
+      <span class="spinner spinner--dark"></span>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p class="footer-brand">물물교환</p>
+      <p class="footer-note">대전대신고 학생들이 돈 없이 물건을 주고받는 곳이에요. 물건값을 적거나 돈을 주고받지 않아요.</p>
+      <p class="footer-meta">학번·실명·다른 사이트의 비밀번호는 쓰지 마세요. · 2026 물물교환</p>
+    </div>
+  </footer>
+
+  <div id="toast-root" class="toast-root" role="status" aria-live="polite"></div>
+
+  <dialog id="confirm-dialog" class="dialog" aria-labelledby="confirm-title" aria-describedby="confirm-desc">
+    <div class="dialog-body">
+      <h2 class="dialog-title" id="confirm-title"></h2>
+      <p class="dialog-desc" id="confirm-desc"></p>
+      <div class="dialog-actions">
+        <button class="btn btn-secondary" type="button" id="confirm-cancel">취소</button>
+        <button class="btn btn-danger" type="button" id="confirm-ok">삭제</button>
+      </div>
+    </div>
+  </dialog>
+
+  <noscript>
+    <div class="noscript">물물교환을 쓰려면 브라우저에서 JavaScript를 켜 주세요.</div>
+  </noscript>
+
+  <script src="./vendor/supabase-js-2.121.0.min.js"></script>
+  <script src="./js/config.js"></script>
+  <script src="./js/api.js"></script>
+  <script src="./js/ui.js"></script>
+  <script src="./js/image.js"></script>
+  <script src="./js/views/home.js"></script>
+  <script src="./js/views/auth.js"></script>
+  <script src="./js/views/form.js"></script>
+  <script src="./js/views/detail.js"></script>
+  <script src="./js/views/my.js"></script>
+  <script src="./js/views/exchange.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
