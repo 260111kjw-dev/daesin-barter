@@ -131,6 +131,11 @@
     return extra ? item.condition + ' · ' + extra : item.condition;
   }
 
+  /** 전화번호처럼 보이는 숫자가 있는지 */
+  function hasPhoneNumber(text) {
+    return /(?:^|[^0-9])0\d{1,2}[-.\s]?\d{3,4}[-.\s]?\d{4}(?:[^0-9]|$)/.test(String(text || ''));
+  }
+
   function debounce(fn, wait) {
     let timer = null;
     function debounced() {
@@ -262,6 +267,7 @@
     extraText,
     metaText,
     formatClock,
+    hasPhoneNumber,
     debounce,
     setButtonLoading,
     toast,

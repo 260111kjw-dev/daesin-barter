@@ -40,6 +40,7 @@
     let otherMatches = [];  // 그 물건들의 실제 내용 (물건 주인에게 보여 줄 목록)
     let myItems = [];       // 내가 올린 물건 (내가 주인이 아닐 때)
     let incoming = [];      // 내 물건에 온 대기 중 교환 신청
+    const pairState = new Map(); // 내 물건 id → 이 물건과의 진행 상황 (대기 중 · 거절됨)
 
     const jobs = [];
     if (isAvailable) {
@@ -60,6 +61,20 @@
           .catch(function (err) { console.warn('[my items]', err); })
       );
     }
+    if (uid && !isOwner && isAvailable) {
+      jobs.push(
+        api.fetchExchanges().then(function (rows) {
+          (rows || []).forEach(function (ex) {
+            const sent = ex.requester_id === uid && String(ex.item_b) === String(item.id);
+            const got = ex.owner_id === uid && String(ex.item_a) === String(item.id);
+            if (!sent && !got) return;
+            const mineId = String(sent ? ex.item_a : ex.item_b);
+            if (ex.status === 'pending') pairState.set(mineId, { type: sent ? 'sent' : 'got', id: ex.id });
+            else if (sent && ex.declined && !pairState.has(mineId)) pairState.set(mineId, { type: 'declined' });
+          });
+        }).catch(function (err) { console.warn('[pairs]', err); })
+      );
+    }
     if (isOwner && isAvailable) {
       jobs.push(
         api.fetchExchanges().then(function (rows) {
@@ -77,6 +92,12 @@
       ? []
       : myItems.filter(function (m) {
           return m.status === 'available' && matchSet.has(String(m.id));
+        });
+
+    const offerItems = isOwner
+      ? []
+      : myItems.filter(function (m) {
+          return m.status === 'available' && !matchSet.has(String(m.id));
         });
 
     const isUniform = UNIFORM.indexOf(item.category) !== -1;
@@ -158,7 +179,7 @@
                 '<li class="ex-card" data-exchange="' + ui.esc(ex.id) + '">' +
                   core.pairHtml(ex.item_a_item, ex.item_b_item, { labels: ['신청한 물건', '내 물건'] }) +
                   '<div class="ex-card-foot">' +
-                    '<p class="ex-card-status"><strong>' + ui.esc(reqNick) + '</strong>님이 교환을 신청했어요.</p>' +
+                    '<p class="ex-card-status"><strong>' + ui.esc(reqNick) + '</strong>님이 ' + (ex.kind === 'offer' ? '먼저 제안했어요. 받고 싶은 종류와는 달라요.' : '교환을 신청했어요.') + '</p>' +
                     '<div class="ex-actions">' +
                       '<button class="btn btn-primary" type="button" data-agree="' + ui.esc(ex.id) + '">교환할래요</button>' +
                       '<button class="btn btn-ghost" type="button" data-decline="' + ui.esc(ex.id) + '">거절할게요</button>' +
@@ -171,7 +192,7 @@
         '</section>';
     }
 
-    function matchRowHtml(m, myItemId, targetItemId, mine) {
+    function matchRowHtml(m, myItemId, targetItemId, mine, offer) {
       const itemUrl = '#/item/' + encodeURIComponent(String(m.id));
       const mTitle = ui.esc(m.title || '물건');
       const photo = m.photo_path ? api.photoUrl(m.photo_path) : '';
@@ -190,13 +211,27 @@
             thumbInner +
           '</a>' +
           '<div class="match-info">' +
-            '<span class="match-flag">교환 가능!</span>' +
+            (offer ? '<span class="match-flag match-flag--offer">제안</span>' : '<span class="match-flag">교환 가능!</span>') +
             '<a class="match-title" href="' + itemUrl + '">' + mTitle + '</a>' +
             '<p class="match-meta">' + ui.esc(metaParts.join(' · ')) + '</p>' +
           '</div>' +
-          '<button class="btn btn-primary btn-small match-btn" type="button" data-my-item="' + ui.esc(myItemId) + '" data-target-item="' + ui.esc(targetItemId) + '">교환할래요</button>' +
+          rowActionHtml(m, myItemId, targetItemId, mine, offer) +
         '</li>'
       );
+    }
+
+    function rowActionHtml(m, myItemId, targetItemId, mine, offer) {
+      const st = mine ? pairState.get(String(m.id)) : null;
+      if (st && st.type === 'declined') {
+        return '<button class="btn btn-secondary btn-small match-btn" type="button" disabled>거절된 조합</button>';
+      }
+      if (st) {
+        return '<a class="btn btn-secondary btn-small match-btn" href="#/exchange/' + encodeURIComponent(String(st.id)) + '">' +
+          (st.type === 'sent' ? '대답 기다리는 중' : '받은 신청 보기') + '</a>';
+      }
+      return '<button class="btn ' + (offer ? 'btn-secondary' : 'btn-primary') + ' btn-small match-btn" type="button" data-my-item="' +
+        ui.esc(myItemId) + '" data-target-item="' + ui.esc(targetItemId) + '"' + (offer ? ' data-offer="1"' : '') + '>' +
+        (offer ? '제안하기' : '교환할래요') + '</button>';
     }
 
     if (isAvailable) {
@@ -233,15 +268,28 @@
                 myMatches.map(function (m) { return matchRowHtml(m, m.id, item.id, true); }).join('') +
               '</ul>' +
             '</section>';
-        } else {
+        } else if (!offerItems.length) {
           extraHtml +=
             '<section class="panel panel--soft" aria-label="짝 찾기 안내">' +
-              '<h2 class="panel-title">아직 짝이 맞는 내 물건이 없어요.</h2>' +
-              '<p class="panel-sub">서로 주는 물건의 종류와 받고 싶은 조건(과목·사이즈)이 맞아야 ‘교환 가능!’이 돼요. 내 물건을 올리거나 받고 싶은 조건을 고쳐 보세요.</p>' +
+              '<h2 class="panel-title">바꿀 내 물건을 먼저 올려 주세요.</h2>' +
+              '<p class="panel-sub">물건을 올리면 서로 짝이 맞는지 알려 드리고, 짝이 안 맞아도 먼저 제안할 수 있어요.</p>' +
               '<div class="panel-actions">' +
                 '<a class="btn btn-secondary btn-small" href="#/my">내 물건 보기</a>' +
                 '<a class="btn btn-primary btn-small" href="#/new">물건 올리기</a>' +
               '</div>' +
+            '</section>';
+        }
+        if (offerItems.length > 0) {
+          extraHtml +=
+            '<section class="panel panel--soft" aria-labelledby="offer-title">' +
+              '<div class="panel-head">' +
+                '<p class="eyebrow">먼저 제안하기</p>' +
+                '<h2 class="panel-title" id="offer-title">이 물건이랑 바꾸자고 해 볼까요?</h2>' +
+                '<p class="panel-sub">받고 싶은 종류와 달라도 제안할 수 있어요. 상대방이 ‘교환할래요’를 눌러야 성립해요.</p>' +
+              '</div>' +
+              '<ul class="match-list">' +
+                offerItems.map(function (m) { return matchRowHtml(m, m.id, item.id, true, true); }).join('') +
+              '</ul>' +
             '</section>';
         }
       } else {
@@ -270,6 +318,7 @@
             '</div>' +
             '<h1 class="detail-title">' + titleEsc + '</h1>' +
             '<p class="detail-want"><span class="want-dot" aria-hidden="true"></span>받고 싶어요 · ' + ui.esc(ui.wantText(item)) + '</p>' +
+            (item.note ? '<p class="detail-memo">' + ui.esc(item.note) + '</p>' : '') +
             '<dl class="spec-list">' + specs.join('') + '</dl>' +
             '<p class="detail-note">' +
               ui.icon('shield', 20) +
@@ -309,11 +358,12 @@
           if (swapBtn.disabled) return;
           const myItemId = swapBtn.getAttribute('data-my-item');
           const targetItemId = swapBtn.getAttribute('data-target-item');
-          ui.setButtonLoading(swapBtn, true, '신청하는 중…');
+          const isOffer = swapBtn.hasAttribute('data-offer');
+          ui.setButtonLoading(swapBtn, true, isOffer ? '제안하는 중…' : '신청하는 중…');
           try {
             const ex = await api.requestExchange(myItemId, targetItemId);
             if (!core.isCurrent(token)) return;
-            ui.toast(ex && ex.status === 'accepted' ? '교환이 성립됐어요!' : '교환할래요를 보냈어요.');
+            ui.toast(ex && ex.status === 'accepted' ? '교환이 성립됐어요!' : (isOffer ? '제안을 보냈어요.' : '교환할래요를 보냈어요.'));
             core.navigate('/exchange/' + ex.id);
           } catch (err) {
             console.error(err);

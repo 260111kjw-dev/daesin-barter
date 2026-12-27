@@ -76,6 +76,7 @@
     const initCondition = isEdit ? item.condition : '';
     const initWanted = isEdit ? item.wanted_category : '아무거나';
     const initSize = isEdit ? (item.size || '') : '';
+    const initNote = isEdit ? (item.note || '') : '';
     const initSubject = isEdit ? (item.subject || '') : '';
     const initWantedSubject = isEdit ? (item.wanted_subject || '') : '';
     const initWantedUniformSize = isEdit ? (item.wanted_uniform_size || '') : '';
@@ -153,6 +154,14 @@
             '<p class="field-error" id="item-subject-error" role="alert" hidden></p>' +
           '</div>' +
         '</div>' +
+        '<div class="field">' +
+          '<label for="item-note">한 줄 설명 <span class="field-optional">(선택)</span></label>' +
+          '<input id="item-note" name="note" type="text" maxlength="60" placeholder="예: 앞 10쪽만 풀었어요" autocomplete="off" aria-describedby="item-note-error">' +
+          '<div class="field-foot">' +
+            '<p class="field-error" id="item-note-error" role="alert" hidden></p>' +
+            '<span class="counter" id="note-count" aria-hidden="true">0/60</span>' +
+          '</div>' +
+        '</div>' +
       '</section>';
 
     const wantedSection =
@@ -220,6 +229,8 @@
 
     const titleInput = appEl.querySelector('#item-title');
     const titleCount = appEl.querySelector('#title-count');
+    const noteInput = appEl.querySelector('#item-note');
+    const noteCount = appEl.querySelector('#note-count');
     const categoryFieldset = appEl.querySelector('#category-fieldset');
     const conditionFieldset = appEl.querySelector('#condition-fieldset');
     const wantedFieldset = appEl.querySelector('#wanted-fieldset');
@@ -265,6 +276,7 @@
 
     function updateTitleCount() {
       titleCount.textContent = titleInput.value.length + '/50';
+      noteCount.textContent = noteInput.value.length + '/60';
     }
 
     function updateConditional(clearHidden) {
@@ -465,6 +477,7 @@
 
     if (isEdit) {
       titleInput.value = item.title || '';
+      noteInput.value = initNote;
       checkRadio('category', initCategory);
       checkRadio('condition', initCondition);
       checkRadio('wanted_category', initWanted);
@@ -479,6 +492,8 @@
       core.clearInputError(titleInput);
       core.hideAlert(formAlert);
     });
+
+    noteInput.addEventListener('input', updateTitleCount);
 
     form.addEventListener('input', function (event) {
       const target = event.target;
@@ -543,6 +558,15 @@
       } else if (title.length > 50) {
         core.setInputError(titleInput, '제목은 50자 이하로 적어 주세요.');
         fail(titleInput);
+      }
+
+      const note = noteInput.value.trim();
+      if (note.length > 60) {
+        core.setInputError(noteInput, '한 줄 설명은 60자 이하로 적어 주세요.');
+        fail(noteInput);
+      } else if (ui.hasPhoneNumber(note)) {
+        core.setInputError(noteInput, '전화번호는 적지 마세요. 약속은 교환이 성립된 뒤 채팅으로 정해요.');
+        fail(noteInput);
       }
 
       const category = selectedValue('category');
@@ -610,6 +634,7 @@
       return {
         fields: {
           title: title,
+          note: note || null,
           category: category,
           condition: condition,
           wanted_category: wanted,

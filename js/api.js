@@ -25,7 +25,8 @@
   ]);
   const UNIFORM_SIZES = Object.freeze(['85', '90', '95', '100', '105', '110', '115', 'S', 'M', 'L', 'XL']);
   const ANY = '상관없음';
-  const PLACES = Object.freeze(['도서관 앞', '급식실 앞']);
+  const PLAN_TIMES = Object.freeze(['점심시간', '저녁시간', '종례 후']);
+  const PLAN_PLACES = Object.freeze(['도서관 앞', '급식실 앞', '교실 앞']);
   const REPORT_REASONS = Object.freeze([
     '전화번호·개인정보를 물어봐요',
     '불쾌한 말을 해요',
@@ -34,9 +35,9 @@
   ]);
   const ID_PATTERN = /^[a-z0-9_]{4,20}$/;
   const ITEM_SELECT =
-    'id,user_id,title,category,condition,wanted_category,size,wanted_size,subject,wanted_subject,wanted_uniform_size,photo_path,status,created_at,updated_at,profiles(nickname)';
+    'id,user_id,title,category,condition,wanted_category,size,wanted_size,subject,wanted_subject,wanted_uniform_size,note,photo_path,status,created_at,updated_at,profiles(nickname)';
   const EXCHANGE_SELECT =
-    'id,item_a,item_b,requester_id,owner_id,status,requester_agreed_at,owner_agreed_at,requester_completed_at,owner_completed_at,completed_at,cancelled_at,cancelled_by,created_at,updated_at,' +
+    'id,item_a,item_b,requester_id,owner_id,status,kind,declined,requester_agreed_at,owner_agreed_at,requester_completed_at,owner_completed_at,completed_at,cancelled_at,cancelled_by,created_at,updated_at,' +
     'item_a_item:items!item_a(id,title,photo_path,category,condition,size,subject,status,user_id,profiles(nickname)),' +
     'item_b_item:items!item_b(id,title,photo_path,category,condition,size,subject,status,user_id,profiles(nickname))';
   const MESSAGE_SELECT = 'id,exchange_id,sender_id,kind,body,created_at';
@@ -289,11 +290,24 @@
     return idList(data);
   }
 
-  /** 가장 많이 찾는 물건 (실제 '받고 싶어요' 조건으로 집계) */
-  async function fetchPopularItems(limit) {
-    const { data, error } = await sb.rpc('popular_items', { p_limit: limit || 5 });
+  /** 종류별로 가장 많이 찾는 물건 (받고 싶은 종류로 고른 학생 수) */
+  async function fetchPopularCategories() {
+    const { data, error } = await sb.rpc('popular_categories');
     if (error) throw error;
     return Array.isArray(data) ? data : [];
+  }
+
+  /** 새 소식(새 신청 · 수락 · 안 읽은 채팅 · 상대의 완료)이 있는 교환 목록 */
+  async function fetchUnread() {
+    const { data, error } = await sb.rpc('my_unread_exchanges');
+    if (error) throw error;
+    return Array.isArray(data) ? data : [];
+  }
+
+  /** 교환 화면을 봤다고 표시 */
+  async function markExchangeRead(exchangeId) {
+    const { error } = await sb.rpc('mark_exchange_read', { p_exchange_id: exchangeId });
+    if (error) throw error;
   }
 
   /** 교환 신청(또는 상대가 이미 신청했으면 바로 성립) */
@@ -412,6 +426,18 @@
     };
   }
 
+  /** 내 모든 교환의 새 소식을 구독합니다. (RLS가 당사자 것만 보내 줍니다) */
+  function subscribeNews(onNews) {
+    const channel = sb
+      .channel('news-' + uuid())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'exchanges' }, function () { onNews(); })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, function () { onNews(); })
+      .subscribe(function (status) { if (status === 'SUBSCRIBED') onNews(); });
+    return function () {
+      try { sb.removeChannel(channel); } catch (err) { console.warn('[realtime]', err); }
+    };
+  }
+
   /* ------------------------------------------------------------------ */
   /* 오류 메시지                                                           */
   /* ------------------------------------------------------------------ */
@@ -446,8 +472,8 @@
     ) {
       return '요청이 너무 잦아요. 잠시 후 다시 시도해 주세요.';
     }
-    // 교환 기능이 내려 주는 쉬운 안내 (BX101~BX106)
-    if (/^BX10[1-6]$/.test(code)) {
+    // 교환 기능이 내려 주는 쉬운 안내 (BX101~BX108)
+    if (/^BX10[1-8]$/.test(code)) {
       return message || defaultMessage;
     }
     if (code === '23514') {
@@ -501,7 +527,8 @@
     SUBJECTS,
     UNIFORM_SIZES,
     ANY,
-    PLACES,
+    PLAN_TIMES,
+    PLAN_PLACES,
     REPORT_REASONS,
     ITEM_SELECT,
     EXCHANGE_SELECT,
@@ -527,7 +554,10 @@
     deleteItem,
     fetchMatchIds,
     findMatchIds,
-    fetchPopularItems,
+    fetchPopularCategories,
+    fetchUnread,
+    markExchangeRead,
+    subscribeNews,
     requestExchange,
     agreeExchange,
     cancelExchange,

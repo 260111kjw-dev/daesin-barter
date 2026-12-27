@@ -13,10 +13,6 @@
     );
   }
 
-  function looksLikePhoneNumber(text) {
-    return /(?:^|[^0-9])0\d{1,2}[-.\s]?\d{3,4}[-.\s]?\d{4}(?:[^0-9]|$)/.test(String(text || ''));
-  }
-
   function phaseLabel(status) {
     if (status === 'pending') return '대기 중';
     if (status === 'accepted') return '약속 중';
@@ -64,15 +60,18 @@
       let actions = '';
 
       if (ex.status === 'pending' && mine === 'owner') {
-        statusText = '<strong>' + other + '</strong>님이 ‘교환할래요’를 눌렀어요. 나도 누르면 성립해요.';
+        statusText = ex.kind === 'offer'
+          ? '<strong>' + other + '</strong>님이 먼저 제안했어요. 받고 싶은 종류와는 달라요. 마음에 들면 ‘교환할래요’를 눌러 주세요.'
+          : '<strong>' + other + '</strong>님이 ‘교환할래요’를 눌렀어요. 나도 누르면 성립해요.';
         actions =
           '<button class="btn btn-primary" type="button" data-ex-agree="' + id + '">교환할래요</button>' +
-          '<button class="btn btn-ghost" type="button" data-ex-cancel="' + id + '">거절할게요</button>';
+          '<button class="btn btn-ghost" type="button" data-ex-cancel="' + id + '">거절할게요</button>' +
+          '<a class="btn btn-ghost" href="#/exchange/' + id + '">자세히 보기</a>';
       } else if (ex.status === 'pending' && mine === 'requester') {
         statusText = '<strong>' + other + '</strong>님의 대답을 기다리고 있어요.';
         actions =
           '<a class="btn btn-secondary" href="#/exchange/' + id + '">자세히 보기</a>' +
-          '<button class="btn btn-ghost" type="button" data-ex-cancel="' + id + '">약속 취소</button>';
+          '<button class="btn btn-ghost" type="button" data-ex-cancel="' + id + '">' + (ex.kind === 'offer' ? '제안 취소' : '신청 취소') + '</button>';
       } else if (ex.status === 'accepted') {
         const iDone = mine === 'requester' ? ex.requester_completed_at : ex.owner_completed_at;
         const youDone = mine === 'requester' ? ex.owner_completed_at : ex.requester_completed_at;
@@ -86,15 +85,17 @@
         statusText = '두 사람 모두 ‘교환 완료’를 눌렀어요. 기록이 남아 있어요.';
         actions = '<a class="btn btn-secondary" href="#/exchange/' + id + '">대화 보기</a>';
       } else {
-        statusText = '취소된 약속이에요. 두 물건은 다시 교환할 수 있어요.';
+        statusText = ex.declined
+          ? (mine === 'owner' ? '내가 거절한 신청이에요.' : '상대방이 거절했어요. 다른 물건으로 제안해 보세요.')
+          : '취소된 약속이에요.';
       }
 
       const labels = mine === 'requester' ? ['내 물건', '상대 물건'] : ['상대 물건', '내 물건'];
       return (
-        '<li class="ex-card ex-card--' + ui.esc(ex.status) + '" data-exchange="' + id + '">' +
+        '<li class="ex-card ex-card--' + ui.esc(ex.status) + (core.isUnread(ex.id) ? ' ex-card--new' : '') + '" data-exchange="' + id + '">' +
           '<div class="ex-card-top">' +
-            '<span class="ex-when">' + ui.esc(ui.timeAgo(ex.created_at)) + ' · ' + ui.esc(ui.formatDate(ex.created_at)) + '</span>' +
-            core.statusChip(ex.status) +
+            '<span class="ex-when">' + (core.isUnread(ex.id) ? '<span class="new-tag">새 소식</span>' : '') + ui.esc(ui.timeAgo(ex.created_at)) + ' · ' + ui.esc(ui.formatDate(ex.created_at)) + '</span>' +
+            '<span class="ex-chips">' + (ex.kind === 'offer' ? '<span class="status-chip status-chip--offer">제안</span>' : '') + core.statusChip(ex.status) + '</span>' +
           '</div>' +
           core.pairHtml(ex.item_a_item, ex.item_b_item, { labels: labels }) +
           '<div class="ex-card-foot">' +
@@ -136,7 +137,7 @@
       const cancelled = rows.filter(function (ex) { return ex.status === 'cancelled'; });
 
       root.innerHTML =
-        groupHtml('받은 교환 신청', incoming, '상대방이 먼저 ‘교환할래요’를 눌렀어요. 내가 누르면 성립해요.') +
+        groupHtml('받은 교환 신청', incoming, '내가 ‘교환할래요’를 누르면 바로 성립해요.') +
         groupHtml('내가 신청한 교환', outgoing, '상대방도 ‘교환할래요’를 누르면 성립해요.') +
         groupHtml('약속 중인 교환', accepted, '성립된 교환은 두 사람만 채팅할 수 있어요.') +
         groupHtml('교환 완료', completed, '') +
@@ -223,6 +224,18 @@
       }
     });
 
+    // 새 소식이 오면 목록도 바로 바뀝니다. (버튼을 누르는 중에는 건드리지 않아요)
+    function onNews() {
+      if (!core.isCurrent(token) || root.querySelector('[aria-busy="true"]')) return;
+      load();
+    }
+    document.addEventListener('barter:news', onNews);
+    document.addEventListener('barter:unread', onNews);
+    core.addCleanup(function () {
+      document.removeEventListener('barter:news', onNews);
+      document.removeEventListener('barter:unread', onNews);
+    });
+
     await load();
   };
 
@@ -252,6 +265,17 @@
     let sending = false;
     let reportDialog = null;
     let unsubscribe = null;
+    let planTime = '';
+    let planPlace = '';
+
+    function planText() {
+      return planTime && planPlace ? planTime + '에 ' + planPlace + '에서 만나요' : '';
+    }
+
+    // 이 화면을 실제로 보고 있을 때만 '읽음'으로 표시합니다.
+    function markSeen() {
+      if (!disposed && !document.hidden) core.markRead(id);
+    }
 
     function cleanupDialog() {
       if (!reportDialog) return;
@@ -328,6 +352,30 @@
 
     /* ------------------------------ 채팅 조각 ------------------------------ */
 
+    function planRowHtml(label, kind, values, selected) {
+      return (
+        '<div class="plan-row" role="group" aria-label="약속 ' + label + '">' +
+          '<span class="plan-label">' + label + '</span>' +
+          values.map(function (v) {
+            const on = v === selected;
+            return '<button class="chip chip--place' + (on ? ' is-active' : '') + '" type="button" data-plan="' + kind + '" data-value="' + ui.esc(v) + '" aria-pressed="' + on + '">' + ui.esc(v) + '</button>';
+          }).join('') +
+        '</div>'
+      );
+    }
+
+    function updatePlan() {
+      root.querySelectorAll('[data-plan]').forEach(function (btn) {
+        const on = btn.getAttribute('data-value') === (btn.getAttribute('data-plan') === 'time' ? planTime : planPlace);
+        btn.classList.toggle('is-active', on);
+        btn.setAttribute('aria-pressed', String(on));
+      });
+      const send = root.querySelector('#plan-send');
+      if (!send) return;
+      send.disabled = sending || !planText();
+      send.textContent = planText() ? '‘' + planText() + '’ 보내기' : '시간과 장소를 골라 주세요';
+    }
+
     function chatPanelHtml(readOnly) {
       let liveText = '연결 중…';
       if (channelStatus === 'SUBSCRIBED') liveText = '실시간';
@@ -339,11 +387,13 @@
 
       const placesHtml = readOnly
         ? ''
-        : '<div class="chat-places" role="group" aria-label="약속 장소 보내기">' +
-            '<span class="chat-places-label">' + ui.icon('map-pin', 17) + '장소 보내기</span>' +
-            api.PLACES.map(function (place) {
-              return '<button class="chip chip--place" type="button" data-place="' + ui.esc(place) + '">' + ui.esc(place) + '</button>';
-            }).join('') +
+        : '<div class="plan" id="plan">' +
+            '<p class="plan-title">' + ui.icon('map-pin', 17) + '약속 정하기</p>' +
+            planRowHtml('시간', 'time', api.PLAN_TIMES, planTime) +
+            planRowHtml('장소', 'place', api.PLAN_PLACES, planPlace) +
+            '<button class="btn btn-secondary btn-small plan-send" type="button" id="plan-send"' + (planText() ? '' : ' disabled') + '>' +
+              ui.esc(planText() ? '‘' + planText() + '’ 보내기' : '시간과 장소를 골라 주세요') +
+            '</button>' +
           '</div>';
 
       const composerHtml = readOnly
@@ -385,7 +435,7 @@
       const sender = mine ? '나' : otherNick();
       const time = ui.esc(ui.formatClock(msg.created_at));
       if (msg.kind === 'place') {
-        const placeLabel = mine ? '내가 보낸 약속 장소' : sender + '님이 보낸 약속 장소';
+        const placeLabel = mine ? '내가 보낸 약속' : sender + '님이 보낸 약속';
         return (
           '<div class="msg msg--' + side + ' msg--place" data-msg-id="' + ui.esc(msg.id) + '">' +
             '<div class="msg-place">' +
@@ -469,7 +519,7 @@
         if (role === 'owner') {
           stateHtml =
             '<div class="ex-state ex-state--action">' +
-              '<p class="ex-state-text"><strong>' + other + '</strong>님이 먼저 ‘교환할래요’를 눌렀어요.<br>나도 ‘교환할래요’를 누르면 교환이 성립하고 채팅할 수 있어요.</p>' +
+              '<p class="ex-state-text"><strong>' + other + '</strong>님이 ' + (exchange.kind === 'offer' ? '먼저 제안했어요. 받고 싶은 종류와는 달라요.' : '먼저 ‘교환할래요’를 눌렀어요.') + '<br>나도 ‘교환할래요’를 누르면 교환이 성립하고 채팅할 수 있어요.</p>' +
               '<div class="ex-state-actions">' +
                 '<button class="btn btn-primary btn-lg" type="button" id="ex-agree">교환할래요</button>' +
                 '<button class="btn btn-ghost" type="button" id="ex-cancel">거절할게요</button>' +
@@ -480,7 +530,7 @@
             '<div class="ex-state">' +
               '<p class="ex-state-text"><span class="wait-dot" aria-hidden="true"></span><strong>' + other + '</strong>님의 대답을 기다리고 있어요.<br>상대방도 ‘교환할래요’를 누르면 성립되고, 그때부터 채팅할 수 있어요.</p>' +
               '<div class="ex-state-actions">' +
-                '<button class="btn btn-ghost" type="button" id="ex-cancel">약속 취소</button>' +
+                '<button class="btn btn-ghost" type="button" id="ex-cancel">' + (exchange.kind === 'offer' ? '제안 취소' : '신청 취소') + '</button>' +
               '</div>' +
             '</div>';
         }
@@ -521,15 +571,15 @@
           '<div class="ex-done ex-done--cancelled">' +
             '<span class="ex-done-icon" aria-hidden="true">' + ui.icon('info', 30) + '</span>' +
             '<div>' +
-              '<h2 class="ex-done-title">취소된 약속이에요.</h2>' +
-              '<p class="ex-done-sub">이 교환은 취소됐어요. 두 물건은 다시 교환할 수 있는 상태로 돌아갔어요.</p>' +
+              '<h2 class="ex-done-title">' + (exchange.declined ? '거절된 신청이에요.' : '취소된 약속이에요.') + '</h2>' +
+              '<p class="ex-done-sub">' + (exchange.declined ? '같은 두 물건으로는 다시 신청할 수 없어요. 다른 물건으로는 제안할 수 있어요.' : '이 교환은 취소됐어요. 두 물건은 다시 교환할 수 있는 상태로 돌아갔어요.') + '</p>' +
             '</div>' +
           '</div>';
       }
 
-      let heading = '취소된 약속이에요.';
+      let heading = exchange.declined ? '거절된 신청이에요.' : '취소된 약속이에요.';
       if (status === 'pending') {
-        heading = role === 'owner' ? '교환할래요를 기다리고 있어요.' : '상대방의 대답을 기다리는 중이에요.';
+        heading = role === 'owner' ? (exchange.kind === 'offer' ? '교환 제안이 왔어요.' : '교환 신청이 왔어요.') : '상대방의 대답을 기다리는 중이에요.';
       } else if (status === 'accepted') {
         heading = '약속을 정해 보세요.';
       } else if (status === 'completed') {
@@ -607,7 +657,7 @@
         setChatError('메시지는 500자 이하로 입력해 주세요.');
         return;
       }
-      if (looksLikePhoneNumber(text)) {
+      if (ui.hasPhoneNumber(text)) {
         setChatError('전화번호는 보내지 마세요. 약속은 이 채팅에서만 정해요.');
         input.focus();
         return;
@@ -636,25 +686,25 @@
       }
     }
 
-    async function submitPlace(place) {
-      if (sending || !exchange || exchange.status !== 'accepted') return;
+    async function submitPlan() {
+      const text = planText();
+      if (!text || sending || !exchange || exchange.status !== 'accepted') return;
       sending = true;
       setChatError('');
-      const btns = root.querySelectorAll('[data-place]');
-      btns.forEach(function (b) { b.disabled = true; });
+      updatePlan();
       try {
-        const row = await api.sendMessage(id, uid, 'place', place);
+        const row = await api.sendMessage(id, uid, 'place', text);
         if (disposed || !core.isCurrent(token)) return;
+        planTime = '';
+        planPlace = '';
         addMessage(row);
       } catch (err) {
         console.error(err);
         if (disposed || !core.isCurrent(token)) return;
-        setChatError(api.friendlyError(err, '장소를 보내지 못했어요. 잠시 후 다시 시도해 주세요.'));
+        setChatError(api.friendlyError(err, '약속을 보내지 못했어요. 잠시 후 다시 시도해 주세요.'));
       } finally {
         sending = false;
-        if (!disposed && core.isCurrent(token)) {
-          root.querySelectorAll('[data-place]').forEach(function (b) { b.disabled = false; });
-        }
+        if (!disposed && core.isCurrent(token)) updatePlan();
       }
     }
 
@@ -856,8 +906,16 @@
       const reportBtn = target.closest('#chat-report');
       if (reportBtn) { openReportDialog(); return; }
 
-      const placeBtn = target.closest('[data-place]');
-      if (placeBtn) { submitPlace(placeBtn.getAttribute('data-place')); return; }
+      const planBtn = target.closest('[data-plan]');
+      if (planBtn) {
+        const value = planBtn.getAttribute('data-value');
+        if (planBtn.getAttribute('data-plan') === 'time') planTime = planTime === value ? '' : value;
+        else planPlace = planPlace === value ? '' : value;
+        updatePlan();
+        return;
+      }
+
+      if (target.closest('#plan-send')) submitPlan();
     });
 
     root.addEventListener('submit', function (event) {
@@ -880,12 +938,16 @@
     /* ------------------------------ 첫 그리기 + 실시간 ------------------------------ */
 
     renderAll('');
+    markSeen();
+    document.addEventListener('visibilitychange', markSeen);
+    core.addCleanup(function () { document.removeEventListener('visibilitychange', markSeen); });
 
     unsubscribe = api.subscribeExchange(id, {
       onMessage: function (msg) {
         if (disposed || !core.isCurrent(token)) return;
         if (!exchange || exchange.status !== 'accepted') return;
         addMessage(msg);
+        markSeen();
       },
       onExchange: function (row) {
         if (disposed || !core.isCurrent(token)) return;
@@ -899,6 +961,7 @@
         const draft = currentDraft();
         const loadMsgs = row.status === 'accepted' || row.status === 'completed';
         reloadExchange(loadMsgs, draft);
+        markSeen();
       },
       onStatus: function (status) {
         if (disposed || !core.isCurrent(token)) return;

@@ -67,7 +67,7 @@
               '<p class="eyebrow">인기 순위</p>' +
               '<h2 class="section-title" id="ranking-title">가장 많이 찾는 물건</h2>' +
             '</div>' +
-            '<p class="ranking-note">다른 학생들이 받고 싶어 하는 물건을 모아서 세어요.</p>' +
+            '<p class="ranking-note">받고 싶은 종류로 고른 학생 수예요.</p>' +
           '</div>' +
           '<div class="ranking-list" id="ranking-list" aria-busy="true">' +
             '<div class="ranking-skel" aria-hidden="true"></div>' +
@@ -161,43 +161,40 @@
       if (!rows.length) {
         rankingList.innerHTML =
           '<p class="ranking-empty">' + ui.icon('trophy', 20) +
-            '<span>아직 많이 찾는 물건이 없어요. 물건을 올리고 받고 싶은 조건을 정하면 여기에 순위가 쌓여요.</span>' +
+            '<span>아직 순위가 없어요. 물건을 올리고 받고 싶은 종류를 고르면 여기에 쌓여요.</span>' +
           '</p>';
         return;
       }
+      let rank = 0;
+      let prev = null;
       rankingList.innerHTML =
         '<ol class="ranking-ol">' +
           rows.map(function (row, index) {
-            const id = encodeURIComponent(String(row.item_id || ''));
-            const title = ui.esc(row.title || '물건');
-            const photo = row.photo_path ? api.photoUrl(row.photo_path) : '';
-            const thumb = photo
-              ? '<img src="' + ui.esc(photo) + '" alt="" loading="lazy" decoding="async" data-fallback>'
-              : '<span class="media-fallback">' + ui.icon('image', 20) + '</span>';
-            const rank = index + 1;
             const count = Number(row.wanted_count || 0);
+            const stock = Number(row.available_count || 0);
+            if (count !== prev) rank = index + 1; // 찾는 사람 수가 같으면 같은 순위
+            prev = count;
             return (
               '<li class="rank-row' + (rank <= 3 ? ' rank-row--top' : '') + '">' +
-                '<a class="rank-link" href="#/item/' + id + '">' +
+                '<button class="rank-link rank-link--cat" type="button" data-rank-category="' + ui.esc(row.category) + '">' +
                   '<span class="rank-no" aria-label="' + rank + '위">' + rank + '</span>' +
-                  '<span class="rank-thumb' + (photo ? '' : ' is-broken') + '" data-photo-holder>' + thumb + '</span>' +
                   '<span class="rank-info">' +
-                    '<span class="rank-cat">' + ui.esc(row.category || '') + ' · ' + ui.esc(row.condition || '') + '</span>' +
-                    '<span class="rank-title">' + title + '</span>' +
-                    '<span class="rank-meta">' + ui.esc(row.nickname || '학생') + ' · 받고 싶어요 ' + ui.esc(ui.wantText(row)) + '</span>' +
+                    '<span class="rank-title">' + ui.esc(row.category) + '</span>' +
+                    '<span class="rank-meta">' +
+                      (stock > 0 ? '지금 ' + stock + '개 올라와 있어요' : '아직 올린 사람이 없어요') +
+                    '</span>' +
                   '</span>' +
                   '<span class="rank-count"><strong>' + count + '</strong>명이 찾고 있어요</span>' +
-                '</a>' +
+                '</button>' +
               '</li>'
             );
           }).join('') +
         '</ol>';
-      core.attachImageFallbacks(rankingList);
     }
 
     async function loadRanking() {
       try {
-        const rows = await api.fetchPopularItems(5);
+        const rows = await api.fetchPopularCategories();
         if (!core.isCurrent(token)) return;
         renderRanking(rows || []);
       } catch (err) {
@@ -342,6 +339,16 @@
         moreBtn.disabled = false;
         moreBtn.textContent = '더 보기';
       }
+    });
+
+    rankingList.addEventListener('click', function (event) {
+      const btn = event.target.closest('[data-rank-category]');
+      if (!btn) return;
+      state.category = btn.getAttribute('data-rank-category');
+      setActiveChip(state.category);
+      load();
+      const target = document.getElementById('browse');
+      if (target) target.scrollIntoView({ behavior: core.scrollBehavior(), block: 'start' });
     });
 
     heroBrowse.addEventListener('click', function () {

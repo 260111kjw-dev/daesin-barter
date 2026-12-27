@@ -16,6 +16,9 @@
   let currentRoute = { path: '/', query: new URLSearchParams() };
   let renderedOnce = false;
   let loggingOut = false;
+  let unreadIds = new Set();
+  let newsFor = null;
+  let stopNews = null;
 
   /* ================================================================== */
   /* 라우팅 도우미                                                        */
@@ -107,7 +110,7 @@
     if (session) {
       nav.innerHTML =
         '<a class="nav-link nav-desktop" href="#/">둘러보기</a>' +
-        '<a class="nav-link" href="#/exchanges">교환</a>' +
+        '<a class="nav-link" href="#/exchanges">교환<span class="nav-badge" id="nav-badge" hidden></span></a>' +
         '<a class="nav-link" href="#/my">내 물건</a>' +
         '<span class="nav-nickname nav-desktop">' + ui.esc(currentNickname()) + '님</span>' +
         '<button class="nav-link nav-desktop" type="button" data-action="logout">로그아웃</button>' +
@@ -117,6 +120,73 @@
         '<a class="nav-link nav-desktop" href="#/">둘러보기</a>' +
         '<a class="nav-link" href="#/login">로그인</a>' +
         '<a class="btn btn-primary btn-small nav-cta" href="#/signup">가입하기</a>';
+    }
+    renderBadge();
+  }
+
+  /* ================================================================== */
+  /* 새 소식 표시                                                          */
+  /* ================================================================== */
+
+  function renderBadge() {
+    const badge = document.getElementById('nav-badge');
+    if (!badge) return;
+    const n = unreadIds.size;
+    badge.hidden = n === 0;
+    badge.innerHTML = n === 0 ? '' : '<span aria-hidden="true">' + (n > 9 ? '9+' : n) + '</span><span class="sr-only">새 소식 ' + n + '개</span>';
+  }
+
+  async function refreshUnread() {
+    const uid = session && session.user ? session.user.id : null;
+    if (!uid) {
+      unreadIds = new Set();
+      renderBadge();
+      return;
+    }
+    try {
+      const rows = await api.fetchUnread();
+      if (!session || !session.user || session.user.id !== uid) return;
+      const next = new Set(rows.map(function (r) { return String(r.exchange_id); }));
+      const before = unreadIds;
+      const changed = next.size !== before.size || Array.from(next).some(function (v) { return !before.has(v); });
+      unreadIds = next;
+      renderBadge();
+      if (changed) document.dispatchEvent(new CustomEvent('barter:unread'));
+    } catch (err) {
+      console.warn('[unread]', err);
+    }
+  }
+
+  async function markRead(exchangeId) {
+    try {
+      await api.markExchangeRead(exchangeId);
+      unreadIds.delete(String(exchangeId));
+      renderBadge();
+    } catch (err) {
+      console.warn('[read]', err);
+    }
+  }
+
+  const onNews = ui.debounce(function () {
+    refreshUnread();
+    document.dispatchEvent(new CustomEvent('barter:news'));
+  }, 500);
+
+  function syncNews() {
+    const uid = session && session.user ? session.user.id : null;
+    if (uid === newsFor) return;
+    if (stopNews) stopNews();
+    stopNews = null;
+    newsFor = uid;
+    unreadIds = new Set();
+    renderBadge();
+    // 로그인 콜백 안에서 바로 요청하면 멈출 수 있어 한 박자 뒤에 시작합니다.
+    if (uid) {
+      window.setTimeout(function () {
+        if (newsFor !== uid || stopNews) return;
+        stopNews = api.subscribeNews(onNews);
+        refreshUnread();
+      }, 0);
     }
   }
 
@@ -131,6 +201,7 @@
       profile = null;
       profileFor = null;
     }
+    syncNews();
   }
 
   async function refreshProfile() {
@@ -600,6 +671,10 @@
     updateHeader();
     if (session) await refreshProfile();
 
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden && session) onNews();
+    });
+
     window.addEventListener('hashchange', function () {
       if (location.hash && location.hash.indexOf('#/') !== 0) return;
       handleRoute();
@@ -645,6 +720,8 @@
     choiceHtml: choiceHtml,
     wirePasswordToggles: wirePasswordToggles,
     deleteItemFlow: deleteItemFlow,
+    markRead: markRead,
+    isUnread: function (id) { return unreadIds.has(String(id)); },
   });
 
   init();
