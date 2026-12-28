@@ -19,6 +19,7 @@
   let unreadIds = new Set();
   let newsFor = null;
   let stopNews = null;
+  let pendingScroll = 0;
 
   /* ================================================================== */
   /* 라우팅 도우미                                                        */
@@ -40,7 +41,7 @@
   }
 
   function setTitle(text) {
-    document.title = text ? text + ' · 물물교환' : '물물교환';
+    document.title = text ? text + ' · 대신교환' : '대신교환';
   }
 
   function parseHash(hash) {
@@ -122,6 +123,7 @@
         '<a class="btn btn-primary btn-small nav-cta" href="#/signup">가입하기</a>';
     }
     renderBadge();
+    markCurrentNav();
   }
 
   /* ================================================================== */
@@ -542,7 +544,10 @@
         '<div class="state-icon state-icon--danger">' + ui.icon('alert', 30) + '</div>' +
         '<h1 class="state-title">불러오지 못했어요.</h1>' +
         '<p class="state-sub">' + ui.esc(message) + '</p>' +
-        '<div class="state-actions"><a class="btn btn-primary" href="#/">둘러보기</a></div>' +
+        '<div class="state-actions">' +
+          '<button class="btn btn-primary" type="button" data-action="reload-view">다시 시도</button>' +
+          '<a class="btn btn-secondary" href="#/">둘러보기</a>' +
+        '</div>' +
       '</section>';
   }
 
@@ -581,6 +586,14 @@
     return false;
   }
 
+  /** 지금 보고 있는 메뉴를 표시합니다. */
+  function markCurrentNav() {
+    document.querySelectorAll('#nav-links a[href]').forEach(function (a) {
+      if (a.getAttribute('href') === '#' + currentRoute.path) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    });
+  }
+
   async function handleRoute() {
     const token = ++routeToken;
     runCleanups();
@@ -592,6 +605,8 @@
 
     const route = parseHash(location.hash);
     currentRoute = route;
+    pendingScroll = 0;
+    markCurrentNav();
     const segs = route.path.split('/').filter(Boolean);
 
     try {
@@ -629,7 +644,7 @@
     if (!isCurrent(token)) return;
 
     if (renderedOnce) {
-      window.scrollTo(0, 0);
+      window.scrollTo(0, pendingScroll);
       try { APP.focus({ preventScroll: true }); } catch (err) { /* ignore */ }
     }
     renderedOnce = true;
@@ -641,6 +656,20 @@
 
   async function init() {
     document.addEventListener('click', function (event) {
+      if (event.target.closest('[data-action="reload-view"]')) {
+        handleRoute();
+        return;
+      }
+      // 로고나 메뉴로 홈에 가면 검색 조건을 비우고 처음부터 보여 줍니다.
+      const home = event.target.closest('.site-header a[href="#/"]');
+      if (home) {
+        views.homeReset();
+        if (currentRoute.path === '/' && !event.metaKey && !event.ctrlKey) {
+          event.preventDefault();
+          handleRoute();
+        }
+        return;
+      }
       const btn = event.target.closest('[data-action="logout"]');
       if (!btn) return;
       event.preventDefault();
@@ -688,6 +717,7 @@
     REDUCE_MOTION: REDUCE_MOTION,
     scrollBehavior: scrollBehavior,
     setTitle: setTitle,
+    restoreScroll: function (y) { pendingScroll = Math.max(0, Number(y) || 0); },
     navigate: navigate,
     replaceRoute: replaceRoute,
     loginRoute: loginRoute,

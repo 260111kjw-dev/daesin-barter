@@ -15,18 +15,20 @@
     },
   });
 
-  const CATEGORIES = Object.freeze(['생활용품', '필기구', '학용품', '문제집', '교복', '체육복']);
+  const CATEGORIES = Object.freeze(['생활용품', '필기구', '학용품', '문제집', '교복', '체육복', '기타']);
   const WANTED_CATEGORIES = Object.freeze([...CATEGORIES, '아무거나']);
   const CONDITIONS = Object.freeze(['새것', '거의 새것', '사용감 적음', '사용감 많음']);
   const UNIFORM_CATEGORIES = Object.freeze(['교복', '체육복']);
   const SUBJECTS = Object.freeze([
-    '국어', '수학', '영어', '과학', '사회', '역사', '도덕',
-    '기술·가정', '음악', '미술', '체육', '한문', '정보', '제2외국어',
+    '국어', '수학', '영어', '한국사', '통합사회', '통합과학',
+    '사회탐구', '과학탐구', '정보', '한문', '제2외국어', '기타',
   ]);
-  const UNIFORM_SIZES = Object.freeze(['85', '90', '95', '100', '105', '110', '115', 'S', 'M', 'L', 'XL']);
+  const UNIFORM_SIZES = Object.freeze(['85', '90', '95', '100', '105', '110', '115', '120', 'S', 'M', 'L', 'XL']);
   const ANY = '상관없음';
   const PLAN_TIMES = Object.freeze(['점심시간', '저녁시간', '종례 후']);
   const PLAN_PLACES = Object.freeze(['도서관 앞', '급식실 앞', '교실 앞']);
+  // 날짜가 해마다 같은 공휴일 (약속 날짜에서 뺍니다)
+  const HOLIDAYS = Object.freeze(['1/1', '3/1', '5/5', '6/6', '8/15', '10/3', '10/9', '12/25']);
   const REPORT_REASONS = Object.freeze([
     '전화번호·개인정보를 물어봐요',
     '불쾌한 말을 해요',
@@ -124,6 +126,42 @@
     return data;
   }
 
+  async function updateNickname(userId, nickname) {
+    const { data, error } = await sb
+      .from('profiles')
+      .update({ nickname: nickname })
+      .eq('id', userId)
+      .select('nickname')
+      .single();
+    if (error) throw error;
+    return data;
+  }
+
+  /** 별명이 괜찮은지 보고, 문제가 있으면 안내 문장을 돌려줍니다. */
+  function nicknameProblem(nickname) {
+    if (!nickname) return '별명을 입력해 주세요.';
+    if (nickname.length < 2) return '별명은 2자 이상이어야 해요.';
+    if (nickname.length > 12) return '별명은 12자 이하로 적어 주세요.';
+    if (/\d{5,}/.test(nickname)) return '학번이나 전화번호처럼 보이는 숫자는 쓸 수 없어요.';
+    return '';
+  }
+
+  /** 약속 날짜로 고를 수 있는 앞으로의 평일 5일 (오늘 포함) */
+  function planDays() {
+    const names = ['일', '월', '화', '수', '목', '금', '토'];
+    const out = [];
+    const today = new Date();
+    for (let i = 0; out.length < 5; i += 1) {
+      const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
+      if (d.getDay() === 0 || d.getDay() === 6) continue;
+      if (HOLIDAYS.includes((d.getMonth() + 1) + '/' + d.getDate())) continue;
+      const value = (d.getMonth() + 1) + '월 ' + d.getDate() + '일(' + names[d.getDay()] + ')';
+      const short = (d.getMonth() + 1) + '/' + d.getDate() + '(' + names[d.getDay()] + ')';
+      out.push({ value: value, label: i === 0 ? '오늘' : (i === 1 ? '내일' : short) });
+    }
+    return out;
+  }
+
   /* ------------------------------------------------------------------ */
   /* 물건                                                                 */
   /* ------------------------------------------------------------------ */
@@ -133,13 +171,19 @@
   }
 
   async function fetchItems({ category = '', q = '', from = 0, to = 23 } = {}) {
-    let query = sb.from('items').select(ITEM_SELECT, { count: 'exact' });
+    // 이미 교환이 끝난 물건은 목록에서 빼고, 예약 중인 물건은 뒤로 보냅니다.
+    let query = sb.from('items').select(ITEM_SELECT, { count: 'exact' }).neq('status', 'completed');
     if (CATEGORIES.includes(category)) query = query.eq('category', category);
     const term = String(q == null ? '' : q).trim().slice(0, 50);
-    if (term) query = query.ilike('title', '%' + escapeLike(term) + '%');
+    if (term) {
+      const like = '"' + ('%' + escapeLike(term) + '%').replace(/[\\"]/g, '\\$&') + '"';
+      query = query.or(['title', 'note', 'subject', 'size'].map(function (c) { return c + '.ilike.' + like; }).join(','));
+    }
 
     const { data, error, count } = await query
+      .order('status', { ascending: true })
       .order('created_at', { ascending: false })
+      .order('id', { ascending: true })
       .range(from, to);
 
     if (error) throw error;
@@ -544,6 +588,9 @@
     signIn,
     signOut,
     fetchProfile,
+    updateNickname,
+    nicknameProblem,
+    planDays,
     fetchItems,
     fetchItem,
     fetchItemsByIds,

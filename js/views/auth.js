@@ -4,6 +4,14 @@
   const { api, ui } = window.Barter;
   window.Barter.views = window.Barter.views || {};
 
+  /** 로그인이 필요한 화면에서 넘어왔을 때 이유를 알려 줍니다. */
+  function reasonText(next) {
+    if (next === '/new') return '물건을 올리려면 로그인이 필요해요.';
+    if (next.indexOf('/item/') === 0) return '교환을 신청하려면 로그인이 필요해요.';
+    if (next !== '/') return '이 화면을 보려면 로그인이 필요해요.';
+    return '';
+  }
+
   /* ================================================================== */
   /* 로그인                                                              */
   /* ================================================================== */
@@ -26,7 +34,7 @@
         '<div class="auth-card">' +
           '<p class="eyebrow">로그인</p>' +
           '<h1 class="auth-title">다시 만나요.</h1>' +
-          '<p class="auth-sub">아이디와 비밀번호로 로그인하세요.</p>' +
+          '<p class="auth-sub">' + ui.esc(reasonText(next) || '아이디와 비밀번호로 로그인하세요.') + '</p>' +
           '<form id="login-form" novalidate>' +
             '<div class="field">' +
               '<label for="login-id">아이디</label>' +
@@ -45,7 +53,8 @@
             '<div class="alert alert-error" role="alert" hidden></div>' +
             '<button class="btn btn-primary btn-block btn-lg" type="submit" id="login-submit">로그인</button>' +
           '</form>' +
-          '<p class="auth-switch">계정이 없나요? <a href="#/signup' + nextQuery + '">가입하기</a></p>' +
+          '<p class="auth-switch">처음이라면 <a href="#/signup' + nextQuery + '">가입하기</a></p>' +
+          '<p class="auth-help">비밀번호를 잊으면 찾을 수 없어요. 새 아이디로 다시 가입해 주세요.</p>' +
         '</div>' +
       '</section>';
 
@@ -155,13 +164,13 @@
                 '<input id="signup-pw" name="password" type="password" autocomplete="new-password" maxlength="72" placeholder="8자 이상" aria-describedby="signup-pw-hint signup-pw-error">' +
                 '<button class="pw-toggle" type="button" data-pw-toggle="signup-pw" aria-label="비밀번호 보기">' + ui.icon('eye', 20) + '</button>' +
               '</div>' +
-              '<p class="field-hint" id="signup-pw-hint">8자 이상, 다른 사이트와 다른 비밀번호로 정해 주세요.</p>' +
+              '<p class="field-hint" id="signup-pw-hint">8자 이상이에요. 잊으면 찾을 수 없으니 꼭 기억해 두세요.</p>' +
               '<p class="field-error" id="signup-pw-error" hidden></p>' +
             '</div>' +
             '<div class="field">' +
               '<label for="signup-nickname">별명</label>' +
               '<input id="signup-nickname" name="nickname" type="text" autocomplete="nickname" maxlength="12" placeholder="예: 파란사과" aria-describedby="signup-nickname-hint signup-nickname-error">' +
-              '<p class="field-hint" id="signup-nickname-hint">목록에 보여요. 2~12자, 학번·실명은 쓰지 마세요.</p>' +
+              '<p class="field-hint" id="signup-nickname-hint">다른 학생에게 보여요. 2~12자이고 나중에 바꿀 수 있어요.</p>' +
               '<p class="field-error" id="signup-nickname-error" hidden></p>' +
             '</div>' +
             '<div class="alert alert-error" role="alert" hidden></div>' +
@@ -218,14 +227,9 @@
         firstInvalid = firstInvalid || pwInput;
       }
 
-      if (!nickname) {
-        core.setInputError(nicknameInput, '별명을 입력해 주세요.');
-        firstInvalid = firstInvalid || nicknameInput;
-      } else if (nickname.length < 2) {
-        core.setInputError(nicknameInput, '별명은 2자 이상이어야 해요.');
-        firstInvalid = firstInvalid || nicknameInput;
-      } else if (nickname.length > 12) {
-        core.setInputError(nicknameInput, '별명은 12자 이하로 적어 주세요.');
+      const nickProblem = api.nicknameProblem(nickname);
+      if (nickProblem) {
+        core.setInputError(nicknameInput, nickProblem);
         firstInvalid = firstInvalid || nicknameInput;
       }
 

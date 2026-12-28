@@ -113,7 +113,7 @@
     if (!item) return '';
     if (item.category === '문제집' && item.subject) return '과목 ' + item.subject;
     if ((item.category === '교복' || item.category === '체육복') && item.size) {
-      return '줄 사이즈 ' + item.size;
+      return '사이즈 ' + item.size;
     }
     return '';
   }
@@ -134,6 +134,13 @@
   /** 전화번호처럼 보이는 숫자가 있는지 */
   function hasPhoneNumber(text) {
     return /(?:^|[^0-9])0\d{1,2}[-.\s]?\d{3,4}[-.\s]?\d{4}(?:[^0-9]|$)/.test(String(text || ''));
+  }
+
+  /** 채팅 날짜 줄에 쓰는 '12월 29일 화요일' */
+  function formatDay(iso) {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + ['일', '월', '화', '수', '목', '금', '토'][d.getDay()] + '요일';
   }
 
   function debounce(fn, wait) {
@@ -222,6 +229,7 @@
 
       titleEl.textContent = title;
       descEl.textContent = message;
+      okBtn.className = 'btn ' + (opts.tone === 'primary' ? 'btn-primary' : 'btn-danger');
       okBtn.textContent = opts.confirmText || '삭제';
       cancelBtn.textContent = opts.cancelText || '취소';
 
@@ -267,6 +275,7 @@
     extraText,
     metaText,
     formatClock,
+    formatDay,
     hasPhoneNumber,
     debounce,
     setButtonLoading,

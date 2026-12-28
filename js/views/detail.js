@@ -114,7 +114,7 @@
       specs.push(core.specRow('과목', item.subject));
     }
     if (isUniform && item.size) {
-      specs.push(core.specRow('줄 사이즈', item.size));
+      specs.push(core.specRow('사이즈', item.size));
     }
     if (item.wanted_category === '문제집' && item.wanted_subject) {
       specs.push(core.specRow('받고 싶은 과목', item.wanted_subject));
@@ -399,7 +399,7 @@
           const exId = declineBtn.getAttribute('data-decline');
           const ok = await ui.confirmDialog({
             title: '교환 신청을 거절할까요?',
-            message: '이 신청은 취소되고 상대방에게도 취소된 것으로 보여요. 물건은 그대로 남아요.',
+            message: '상대방에게 거절했다고 알려 드려요. 같은 두 물건으로는 다시 신청받을 수 없어요.',
             confirmText: '거절할게요',
             cancelText: '닫기',
           });

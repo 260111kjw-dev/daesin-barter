@@ -1613,7 +1613,7 @@ img {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .detail-info {
@@ -3806,4 +3806,162 @@ dialog.report-dialog {
 
 .match-row .btn-secondary:disabled {
   background: var(--surface);
+}
+
+/* --------------------------------------------------------------------------
+   이용 순서 · 지금 메뉴 · 별명 바꾸기 · 채팅 날짜
+   -------------------------------------------------------------------------- */
+
+.nav-link[aria-current="page"] {
+  color: var(--accent);
+}
+
+.steps {
+  padding: 0 0 48px;
+}
+
+.steps-list {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 22px 20px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  list-style: none;
+}
+
+.steps-list li {
+  display: flex;
+  gap: 12px;
+}
+
+.steps-no {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.steps-list strong {
+  font-size: 16.5px;
+  letter-spacing: -0.02em;
+}
+
+.steps-list p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+
+.auth-help {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 13.5px;
+  text-align: center;
+}
+
+.my-account {
+  flex-wrap: wrap;
+}
+
+.nick-form {
+  max-width: 420px;
+  margin-top: 18px;
+}
+
+.nick-row {
+  display: flex;
+  gap: 8px;
+}
+
+.nick-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.nick-row .btn {
+  flex: none;
+}
+
+.chat-day {
+  align-self: center;
+  margin: 4px 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* 휴대폰에서도 물건을 두 줄로 놓아 한눈에 더 많이 보여 줍니다. */
+@media (max-width: 599px) {
+  .item-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 12px;
+  }
+
+  .item-grid > .empty {
+    grid-column: 1 / -1;
+  }
+
+  .item-media {
+    aspect-ratio: 1;
+    border-radius: 18px;
+  }
+
+  .item-badge {
+    left: 8px;
+    top: 8px;
+    padding: 3px 8px;
+    font-size: 11.5px;
+  }
+
+  .item-badge--corner {
+    right: 8px;
+    left: auto;
+  }
+
+  .item-body {
+    padding: 10px 2px 0;
+  }
+
+  .item-want {
+    font-size: 12.5px;
+  }
+
+  .item-title {
+    font-size: 16.5px;
+  }
+
+  .item-meta {
+    font-size: 13px;
+  }
+}
+
+@media (min-width: 720px) {
+  .steps-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 28px;
+  }
+}
+
+.plan-row {
+  position: relative;
+  padding-left: 40px;
+}
+
+.plan-label {
+  position: absolute;
+  top: 9px;
+  left: 0;
+}
+
+.choice-grid--3 .choice--wide {
+  grid-column: 1 / -1;
 }

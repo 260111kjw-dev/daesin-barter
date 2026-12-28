@@ -13,6 +13,19 @@
     );
   }
 
+  /** 취소된 교환이 왜 끝났는지 내 입장에서 알려 줍니다. */
+  function cancelText(ex, uid) {
+    if (ex.declined) {
+      return ex.owner_id === uid ? '내가 거절한 신청이에요.' : '상대방이 거절했어요. 다른 물건으로 제안해 보세요.';
+    }
+    const byMe = ex.cancelled_by === uid;
+    if (ex.owner_agreed_at) {
+      return (byMe ? '내가 약속을 취소했어요.' : '상대방이 약속을 취소했어요.') + ' 두 물건은 다시 교환할 수 있어요.';
+    }
+    if (ex.requester_id === uid && !byMe) return '둘 중 한 물건이 다른 교환으로 먼저 정해져서 자동으로 취소됐어요.';
+    return '취소된 신청이에요.';
+  }
+
   function phaseLabel(status) {
     if (status === 'pending') return '대기 중';
     if (status === 'accepted') return '약속 중';
@@ -77,7 +90,7 @@
         const youDone = mine === 'requester' ? ex.owner_completed_at : ex.requester_completed_at;
         statusText = iDone && !youDone
           ? '내가 ‘교환 완료’를 눌렀어요. <strong>' + other + '</strong>님의 확인을 기다리는 중이에요.'
-          : '<strong>' + other + '</strong>님과 약속을 정해 보세요. 채팅에서 장소를 보낼 수 있어요.';
+          : '<strong>' + other + '</strong>님과 약속을 정해 보세요. 채팅에서 날짜와 장소를 보낼 수 있어요.';
         actions =
           '<a class="btn btn-primary" href="#/exchange/' + id + '">' + ui.icon('chat', 18) + '채팅하기</a>' +
           '<button class="btn btn-ghost" type="button" data-ex-cancel="' + id + '">약속 취소</button>';
@@ -85,9 +98,7 @@
         statusText = '두 사람 모두 ‘교환 완료’를 눌렀어요. 기록이 남아 있어요.';
         actions = '<a class="btn btn-secondary" href="#/exchange/' + id + '">대화 보기</a>';
       } else {
-        statusText = ex.declined
-          ? (mine === 'owner' ? '내가 거절한 신청이에요.' : '상대방이 거절했어요. 다른 물건으로 제안해 보세요.')
-          : '취소된 약속이에요.';
+        statusText = cancelText(ex, uid);
       }
 
       const labels = mine === 'requester' ? ['내 물건', '상대 물건'] : ['상대 물건', '내 물건'];
@@ -141,8 +152,12 @@
         groupHtml('내가 신청한 교환', outgoing, '상대방도 ‘교환할래요’를 누르면 성립해요.') +
         groupHtml('약속 중인 교환', accepted, '성립된 교환은 두 사람만 채팅할 수 있어요.') +
         groupHtml('교환 완료', completed, '') +
-        groupHtml('취소한 교환', cancelled, '');
+        groupHtml('취소된 교환', cancelled, '');
       core.attachImageFallbacks(root);
+      // 취소 소식은 목록에서 본 것으로 충분하니 읽음으로 표시합니다.
+      if (!document.hidden) {
+        cancelled.forEach(function (ex) { if (core.isUnread(ex.id)) core.markRead(ex.id); });
+      }
     }
 
     async function load() {
@@ -200,20 +215,23 @@
         const exId = cancelBtn.getAttribute('data-ex-cancel');
         const card = cancelBtn.closest('.ex-card');
         const isAccepted = !!(card && card.classList.contains('ex-card--accepted'));
+        const declining = !isAccepted && !!(card && card.querySelector('[data-ex-agree]'));
         const ok = await ui.confirmDialog({
-          title: isAccepted ? '약속을 취소할까요?' : '교환 신청을 취소할까요?',
+          title: isAccepted ? '약속을 취소할까요?' : (declining ? '교환 신청을 거절할까요?' : '교환 신청을 취소할까요?'),
           message: isAccepted
             ? '취소하면 두 물건이 다시 교환 가능한 상태로 돌아가고, 이 대화는 더 이상 볼 수 없어요.'
-            : '이 신청을 취소해요. 물건은 그대로 남아 있어요.',
-          confirmText: isAccepted ? '약속 취소' : '신청 취소',
+            : (declining
+              ? '상대방에게 거절했다고 알려 드려요. 같은 두 물건으로는 다시 신청받을 수 없어요.'
+              : '이 신청을 취소해요. 물건은 그대로 남아 있어요.'),
+          confirmText: isAccepted ? '약속 취소' : (declining ? '거절할게요' : '신청 취소'),
           cancelText: '닫기',
         });
         if (!ok || !core.isCurrent(token)) return;
-        ui.setButtonLoading(cancelBtn, true, '취소하는 중…');
+        ui.setButtonLoading(cancelBtn, true, declining ? '거절하는 중…' : '취소하는 중…');
         try {
           await api.cancelExchange(exId);
           if (!core.isCurrent(token)) return;
-          ui.toast(isAccepted ? '약속을 취소했어요. 물건을 다시 교환할 수 있어요.' : '신청을 취소했어요.');
+          ui.toast(isAccepted ? '약속을 취소했어요. 물건을 다시 교환할 수 있어요.' : (declining ? '신청을 거절했어요.' : '신청을 취소했어요.'));
           await load();
         } catch (err) {
           console.error(err);
@@ -265,11 +283,12 @@
     let sending = false;
     let reportDialog = null;
     let unsubscribe = null;
+    let planDay = '';
     let planTime = '';
     let planPlace = '';
 
     function planText() {
-      return planTime && planPlace ? planTime + '에 ' + planPlace + '에서 만나요' : '';
+      return planDay && planTime && planPlace ? planDay + ' ' + planTime + '에 ' + planPlace + '에서 만나요' : '';
     }
 
     // 이 화면을 실제로 보고 있을 때만 '읽음'으로 표시합니다.
@@ -356,9 +375,11 @@
       return (
         '<div class="plan-row" role="group" aria-label="약속 ' + label + '">' +
           '<span class="plan-label">' + label + '</span>' +
-          values.map(function (v) {
+          values.map(function (item) {
+            const v = item.value || item;
+            const label = item.label || item;
             const on = v === selected;
-            return '<button class="chip chip--place' + (on ? ' is-active' : '') + '" type="button" data-plan="' + kind + '" data-value="' + ui.esc(v) + '" aria-pressed="' + on + '">' + ui.esc(v) + '</button>';
+            return '<button class="chip chip--place' + (on ? ' is-active' : '') + '" type="button" data-plan="' + kind + '" data-value="' + ui.esc(v) + '" aria-pressed="' + on + '">' + ui.esc(label) + '</button>';
           }).join('') +
         '</div>'
       );
@@ -366,14 +387,14 @@
 
     function updatePlan() {
       root.querySelectorAll('[data-plan]').forEach(function (btn) {
-        const on = btn.getAttribute('data-value') === (btn.getAttribute('data-plan') === 'time' ? planTime : planPlace);
+        const on = btn.getAttribute('data-value') === { day: planDay, time: planTime, place: planPlace }[btn.getAttribute('data-plan')];
         btn.classList.toggle('is-active', on);
         btn.setAttribute('aria-pressed', String(on));
       });
       const send = root.querySelector('#plan-send');
       if (!send) return;
       send.disabled = sending || !planText();
-      send.textContent = planText() ? '‘' + planText() + '’ 보내기' : '시간과 장소를 골라 주세요';
+      send.textContent = planText() ? '‘' + planText() + '’ 보내기' : '날짜, 시간, 장소를 골라 주세요';
     }
 
     function chatPanelHtml(readOnly) {
@@ -381,18 +402,19 @@
       if (channelStatus === 'SUBSCRIBED') liveText = '실시간';
       else if (channelStatus === 'CHANNEL_ERROR' || channelStatus === 'TIMED_OUT') liveText = '다시 연결 중…';
 
-      const reportBtn = readOnly
-        ? ''
-        : '<button class="chat-report" id="chat-report" type="button" aria-label="채팅 신고하기">' + ui.icon('flag', 16) + '신고</button>';
+      const reportBtn = reportSent
+        ? '<button class="chat-report" id="chat-report" type="button" disabled>' + ui.icon('flag', 16) + '신고 접수됨</button>'
+        : '<button class="chat-report" id="chat-report" type="button" aria-label="상대방 신고하기">' + ui.icon('flag', 16) + '신고</button>';
 
       const placesHtml = readOnly
         ? ''
         : '<div class="plan" id="plan">' +
             '<p class="plan-title">' + ui.icon('map-pin', 17) + '약속 정하기</p>' +
+            planRowHtml('날짜', 'day', api.planDays(), planDay) +
             planRowHtml('시간', 'time', api.PLAN_TIMES, planTime) +
             planRowHtml('장소', 'place', api.PLAN_PLACES, planPlace) +
             '<button class="btn btn-secondary btn-small plan-send" type="button" id="plan-send"' + (planText() ? '' : ' disabled') + '>' +
-              ui.esc(planText() ? '‘' + planText() + '’ 보내기' : '시간과 장소를 골라 주세요') +
+              ui.esc(planText() ? '‘' + planText() + '’ 보내기' : '날짜, 시간, 장소를 골라 주세요') +
             '</button>' +
           '</div>';
 
@@ -465,7 +487,13 @@
         log.innerHTML = '<div class="chat-empty">아직 메시지가 없어요. 첫 인사를 건네 보세요.</div>';
         return;
       }
-      log.innerHTML = messages.map(messageHtml).join('');
+      let day = '';
+      log.innerHTML = messages.map(function (msg) {
+        const d = ui.formatDay(msg.created_at);
+        const line = d === day ? '' : '<div class="chat-day"><span>' + ui.esc(d) + '</span></div>';
+        day = d;
+        return line + messageHtml(msg);
+      }).join('');
       log.scrollTop = log.scrollHeight;
     }
 
@@ -548,7 +576,7 @@
         }
         stateHtml =
           '<div class="ex-state ex-state--accepted">' +
-            '<p class="ex-state-text">교환이 성립됐어요! 이제 아래 채팅에서 약속 장소와 시간을 정해요. 둘 다 ‘교환 완료’를 누르면 기록이 남아요.</p>' +
+            '<p class="ex-state-text">교환이 성립됐어요! 아래 채팅에서 만날 약속을 정해요. ‘교환 완료’는 만나서 물건을 바꾼 다음에 눌러요.</p>' +
             '<div class="ex-state-actions">' +
               completeBtn +
               '<button class="btn btn-ghost" type="button" id="ex-cancel">약속 취소</button>' +
@@ -571,13 +599,13 @@
           '<div class="ex-done ex-done--cancelled">' +
             '<span class="ex-done-icon" aria-hidden="true">' + ui.icon('info', 30) + '</span>' +
             '<div>' +
-              '<h2 class="ex-done-title">' + (exchange.declined ? '거절된 신청이에요.' : '취소된 약속이에요.') + '</h2>' +
-              '<p class="ex-done-sub">' + (exchange.declined ? '같은 두 물건으로는 다시 신청할 수 없어요. 다른 물건으로는 제안할 수 있어요.' : '이 교환은 취소됐어요. 두 물건은 다시 교환할 수 있는 상태로 돌아갔어요.') + '</p>' +
+              '<h2 class="ex-done-title">' + (exchange.declined ? '거절된 신청이에요.' : (exchange.owner_agreed_at ? '취소된 약속이에요.' : '취소된 신청이에요.')) + '</h2>' +
+              '<p class="ex-done-sub">' + ui.esc(cancelText(exchange, uid)) + '</p>' +
             '</div>' +
           '</div>';
       }
 
-      let heading = exchange.declined ? '거절된 신청이에요.' : '취소된 약속이에요.';
+      let heading = '이 교환은 끝났어요.';
       if (status === 'pending') {
         heading = role === 'owner' ? (exchange.kind === 'offer' ? '교환 제안이 왔어요.' : '교환 신청이 왔어요.') : '상대방의 대답을 기다리는 중이에요.';
       } else if (status === 'accepted') {
@@ -695,6 +723,7 @@
       try {
         const row = await api.sendMessage(id, uid, 'place', text);
         if (disposed || !core.isCurrent(token)) return;
+        planDay = '';
         planTime = '';
         planPlace = '';
         addMessage(row);
@@ -726,6 +755,14 @@
 
     async function onComplete(btn) {
       if (!btn || btn.disabled) return;
+      const ok = await ui.confirmDialog({
+        title: '물건을 바꿨나요?',
+        message: '만나서 물건을 받은 다음에 눌러 주세요. 누르면 되돌릴 수 없어요.',
+        confirmText: '네, 바꿨어요',
+        cancelText: '아직이에요',
+        tone: 'primary',
+      });
+      if (!ok || disposed || !core.isCurrent(token)) return;
       ui.setButtonLoading(btn, true, '완료하는 중…');
       try {
         const row = await api.completeExchange(id);
@@ -753,7 +790,9 @@
         title: accepted ? '약속을 취소할까요?' : (declining ? '교환 신청을 거절할까요?' : '교환 신청을 취소할까요?'),
         message: accepted
           ? '취소하면 두 물건이 다시 교환 가능한 상태로 돌아가고, 이 대화는 더 이상 볼 수 없어요.'
-          : '이 신청을 취소해요. 물건은 그대로 남아 있어요.',
+          : (declining
+            ? '상대방에게 거절했다고 알려 드려요. 같은 두 물건으로는 다시 신청받을 수 없어요.'
+            : '이 신청을 취소해요. 물건은 그대로 남아 있어요.'),
         confirmText: accepted ? '약속 취소' : (declining ? '거절할게요' : '신청 취소'),
         cancelText: '닫기',
       });
@@ -909,7 +948,8 @@
       const planBtn = target.closest('[data-plan]');
       if (planBtn) {
         const value = planBtn.getAttribute('data-value');
-        if (planBtn.getAttribute('data-plan') === 'time') planTime = planTime === value ? '' : value;
+        if (planBtn.getAttribute('data-plan') === 'day') planDay = planDay === value ? '' : value;
+        else if (planBtn.getAttribute('data-plan') === 'time') planTime = planTime === value ? '' : value;
         else planPlace = planPlace === value ? '' : value;
         updatePlan();
         return;
@@ -941,6 +981,28 @@
     markSeen();
     document.addEventListener('visibilitychange', markSeen);
     core.addCleanup(function () { document.removeEventListener('visibilitychange', markSeen); });
+
+    // 학교 와이파이처럼 실시간 연결이 막힌 곳에서도 새 메시지를 놓치지 않게 확인합니다.
+    const poll = window.setInterval(async function () {
+      if (disposed || document.hidden || channelStatus === 'SUBSCRIBED' || !exchange || sending) return;
+      if (exchange.status !== 'accepted' && exchange.status !== 'pending') return;
+      if (root.querySelector('[aria-busy="true"]') || document.querySelector('dialog[open]')) return;
+      try {
+        const row = await api.fetchExchange(id);
+        if (disposed || !row) return;
+        if (row.status !== exchange.status || row.requester_completed_at !== exchange.requester_completed_at ||
+            row.owner_completed_at !== exchange.owner_completed_at) {
+          await reloadExchange(true, currentDraft());
+        } else if (row.status === 'accepted') {
+          const before = messages.length;
+          (await api.fetchMessages(id)).forEach(function (m) { if (!disposed) addMessage(m); });
+          if (!disposed && messages.length > before) markSeen();
+        }
+      } catch (err) {
+        console.warn('[poll]', err);
+      }
+    }, 8000);
+    core.addCleanup(function () { window.clearInterval(poll); });
 
     unsubscribe = api.subscribeExchange(id, {
       onMessage: function (msg) {

@@ -4,6 +4,11 @@
   const { api, ui } = window.Barter;
   window.Barter.views = window.Barter.views || {};
 
+  // 물건을 보고 돌아왔을 때 고르던 종류·검색어·위치를 그대로 살립니다.
+  let saved = null;
+  let forget = false;
+  window.Barter.views.homeReset = function () { saved = null; forget = true; };
+
   window.Barter.views.home = async function (route, token) {
     const core = window.Barter.core;
     const appEl = document.getElementById('app');
@@ -21,6 +26,16 @@
       seq: 0,
     };
     const matchSet = new Set();
+    const back = saved;
+    saved = null;
+    forget = false;
+    if (back) {
+      state.category = back.category;
+      state.q = back.q;
+    }
+    core.addCleanup(function () {
+      if (state.started && !forget) saved = { category: state.category, q: state.q, loaded: state.items.length, y: window.scrollY };
+    });
 
     const chipsHtml = [{ value: '', label: '전체' }]
       .concat(api.CATEGORIES.map(function (c) { return { value: c, label: c }; }))
@@ -61,19 +76,13 @@
           heroArt +
         '</section>' +
 
-        '<section class="ranking" aria-labelledby="ranking-title">' +
-          '<div class="ranking-head">' +
-            '<div>' +
-              '<p class="eyebrow">인기 순위</p>' +
-              '<h2 class="section-title" id="ranking-title">가장 많이 찾는 물건</h2>' +
-            '</div>' +
-            '<p class="ranking-note">받고 싶은 종류로 고른 학생 수예요.</p>' +
-          '</div>' +
-          '<div class="ranking-list" id="ranking-list" aria-busy="true">' +
-            '<div class="ranking-skel" aria-hidden="true"></div>' +
-            '<div class="ranking-skel" aria-hidden="true"></div>' +
-            '<div class="ranking-skel" aria-hidden="true"></div>' +
-          '</div>' +
+        '<section class="steps" aria-labelledby="steps-title">' +
+          '<h2 class="sr-only" id="steps-title">이렇게 바꿔요</h2>' +
+          '<ol class="steps-list">' +
+            '<li><span class="steps-no" aria-hidden="true">1</span><div><strong>올리기</strong><p>안 쓰는 물건을 사진 1장과 함께 올려요.</p></div></li>' +
+            '<li><span class="steps-no" aria-hidden="true">2</span><div><strong>신청하기</strong><p>마음에 드는 물건에 ‘교환할래요’를 눌러요.</p></div></li>' +
+            '<li><span class="steps-no" aria-hidden="true">3</span><div><strong>만나서 바꾸기</strong><p>상대도 좋다고 하면 채팅으로 약속을 정해요.</p></div></li>' +
+          '</ol>' +
         '</section>' +
 
         '<section class="browse" id="browse" aria-labelledby="browse-title">' +
@@ -86,9 +95,9 @@
           '</div>' +
           '<div class="filter-bar">' +
             '<form class="search" id="search-form" role="search">' +
-              '<label class="sr-only" for="search-input">제목으로 검색</label>' +
+              '<label class="sr-only" for="search-input">물건·과목·사이즈 검색</label>' +
               ui.icon('search', 20) +
-              '<input id="search-input" type="search" name="q" placeholder="제목으로 검색" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search" maxlength="50">' +
+              '<input id="search-input" type="search" name="q" placeholder="물건·과목·사이즈 검색" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search" maxlength="50">' +
               '<button class="search-clear" id="search-clear" type="button" aria-label="검색어 지우기" hidden>' + ui.icon('x', 16) + '</button>' +
             '</form>' +
             '<div class="chips" id="category-chips" role="group" aria-label="종류로 고르기">' + chipsHtml + '</div>' +
@@ -96,6 +105,21 @@
           '<div class="item-grid" id="item-grid" aria-busy="true">' + core.skeletonGridHtml(4) + '</div>' +
           '<div class="browse-more" id="browse-more" hidden>' +
             '<button class="btn btn-secondary" type="button" id="browse-more-btn">더 보기</button>' +
+          '</div>' +
+        '</section>' +
+
+        '<section class="ranking" aria-labelledby="ranking-title">' +
+          '<div class="ranking-head">' +
+            '<div>' +
+              '<p class="eyebrow">인기 순위</p>' +
+              '<h2 class="section-title" id="ranking-title">가장 많이 찾는 물건</h2>' +
+            '</div>' +
+            '<p class="ranking-note">받고 싶은 종류로 고른 학생 수예요.</p>' +
+          '</div>' +
+          '<div class="ranking-list" id="ranking-list" aria-busy="true">' +
+            '<div class="ranking-skel" aria-hidden="true"></div>' +
+            '<div class="ranking-skel" aria-hidden="true"></div>' +
+            '<div class="ranking-skel" aria-hidden="true"></div>' +
           '</div>' +
         '</section>' +
       '</div>';
@@ -237,11 +261,12 @@
 
       try {
         const from = append ? state.items.length : 0;
+        const size = !append && !state.started && back ? Math.max(PAGE_SIZE, back.loaded) : PAGE_SIZE;
         const res = await api.fetchItems({
           category: state.category,
           q: state.q,
           from: from,
-          to: from + PAGE_SIZE - 1,
+          to: from + size - 1,
         });
         if (seq !== state.seq || !core.isCurrent(token)) return 'stale';
         if (!append) await matchPromise;
@@ -249,8 +274,13 @@
 
         state.started = true;
         state.count = res.count;
-        state.items = append ? state.items.concat(res.items) : res.items;
-        state.hasMore = res.items.length === PAGE_SIZE && state.items.length < state.count;
+        if (append) {
+          const seen = new Set(state.items.map(function (i) { return i.id; }));
+          state.items = state.items.concat(res.items.filter(function (i) { return !seen.has(i.id); }));
+        } else {
+          state.items = res.items;
+        }
+        state.hasMore = res.items.length === size && state.items.length < state.count;
         renderGrid();
         return 'ok';
       } catch (err) {
@@ -356,7 +386,14 @@
       if (target) target.scrollIntoView({ behavior: core.scrollBehavior(), block: 'start' });
     });
 
+    if (back) {
+      searchInput.value = state.q;
+      searchClear.hidden = !state.q;
+      setActiveChip(state.category);
+    }
+
     loadRanking();
     await load();
+    if (back && core.isCurrent(token)) core.restoreScroll(back.y);
   };
 })();

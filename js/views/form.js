@@ -28,6 +28,9 @@
     }).join('');
   }
 
+  // 올리다가 다른 화면에 다녀와도 쓰던 내용이 남도록 이 탭 안에서만 기억합니다.
+  let draft = null;
+
   views.newItem = async function (route, token) {
     window.Barter.core.setTitle('물건 올리기');
     renderForm({ mode: 'new', item: null, token: token });
@@ -56,6 +59,11 @@
     const session = core.getSession();
     if (!session || !session.user || session.user.id !== item.user_id) {
       core.renderForbidden();
+      return;
+    }
+
+    if (item.status !== 'available') {
+      core.renderNotFound('지금은 고칠 수 없는 물건이에요.', '예약 중이거나 교환을 마친 물건은 고칠 수 없어요.');
       return;
     }
 
@@ -89,7 +97,7 @@
           '<button class="photo-drop" id="photo-pick" type="button">' +
             '<span class="photo-drop-icon" aria-hidden="true">' + ui.icon('image', 28) + '</span>' +
             '<span class="photo-drop-title">사진 1장을 올려 주세요</span>' +
-            '<span class="photo-drop-sub">눌러서 고르거나 여기로 끌어다 놓으세요 · JPG, PNG, HEIC</span>' +
+            '<span class="photo-drop-sub">눌러서 찍거나 앨범에서 골라요</span>' +
           '</button>' +
           '<div class="photo-preview" id="photo-preview" hidden>' +
             '<div class="photo-preview-media" id="photo-preview-media">' +
@@ -111,7 +119,7 @@
         '</div>' +
         '<p class="field-error" id="photo-error" role="alert" hidden></p>' +
         '<p class="privacy-note">' + ui.icon('lock', 18) +
-          '<span>올리기 전에 사진을 최대 1600px로 줄이고, 촬영 위치 같은 정보(EXIF)를 모두 지워요. 아이폰 HEIC 사진은 브라우저 안에서 JPG로 바꿔 처리하고, 원본 사진은 서버로 보내지 않아요.</span>' +
+          '<span>사진에 담긴 촬영 위치 정보는 올리기 전에 자동으로 지워요. 얼굴이나 이름표가 보이지 않게 찍어 주세요.</span>' +
         '</p>' +
       '</section>';
 
@@ -128,7 +136,7 @@
         '</div>' +
         '<fieldset class="field" id="category-fieldset">' +
           '<legend>종류</legend>' +
-          '<div class="choice-grid choice-grid--3">' + choicesHtml('category', api.CATEGORIES, initCategory) + '</div>' +
+          '<div class="choice-grid choice-grid--3">' + choicesHtml('category', api.CATEGORIES, initCategory, '기타') + '</div>' +
           '<p class="field-error" role="alert" hidden></p>' +
         '</fieldset>' +
         '<fieldset class="field" id="condition-fieldset">' +
@@ -138,7 +146,7 @@
         '</fieldset>' +
         '<div id="uniform-fields" hidden>' +
           '<div class="field">' +
-            '<label for="item-size">줄 사이즈</label>' +
+            '<label for="item-size">내 물건 사이즈</label>' +
             '<select id="item-size" name="size" aria-describedby="item-size-error">' +
               optionsHtml(SIZES, initSize, '사이즈를 골라 주세요', initSize) +
             '</select>' +
@@ -169,7 +177,7 @@
         '<h2 class="form-section-title" id="sec-wanted"><span class="step">03</span>받고 싶은 것</h2>' +
         '<fieldset class="field" id="wanted-fieldset">' +
           '<legend>받고 싶은 종류</legend>' +
-          '<div class="choice-grid choice-grid--4">' + choicesHtml('wanted_category', api.WANTED_CATEGORIES, initWanted, '아무거나') + '</div>' +
+          '<div class="choice-grid choice-grid--4">' + choicesHtml('wanted_category', api.WANTED_CATEGORIES, initWanted) + '</div>' +
           '<p class="field-hint">정하지 못했으면 ‘아무거나’를 골라도 돼요.</p>' +
           '<p class="field-error" role="alert" hidden></p>' +
         '</fieldset>' +
@@ -218,7 +226,7 @@
             '<button class="btn btn-primary btn-block btn-lg" type="submit" id="item-submit">' +
               (isEdit ? '수정 저장' : '올리기') +
             '</button>' +
-            '<a class="btn btn-ghost btn-block" href="' + pageBase + '">취소</a>' +
+            '<a class="btn btn-ghost btn-block" id="form-cancel" href="' + pageBase + '">취소</a>' +
           '</div>' +
         '</form>' +
       '</section>';
@@ -260,6 +268,35 @@
     let newPreviewUrl = null;
     let processing = false;
     let submitting = false;
+    let finished = false;
+    const draftUser = (core.getSession() && core.getSession().user && core.getSession().user.id) || '';
+
+    function isDirty() {
+      if (finished) return false;
+      if (isEdit) {
+        return !!(photo && photo.kind === 'new') || titleInput.value !== (item.title || '') || noteInput.value !== initNote;
+      }
+      return !!(photo || titleInput.value.trim() || noteInput.value.trim());
+    }
+
+    function saveDraft() {
+      if (isEdit) return;
+      if (!isDirty()) { draft = null; return; }
+      draft = { user: draftUser, photo: photo, title: titleInput.value, note: noteInput.value, radios: {}, selects: {} };
+      ['category', 'condition', 'wanted_category'].forEach(function (n) { draft.radios[n] = selectedValue(n); });
+      form.querySelectorAll('select').forEach(function (el) { draft.selects[el.id] = el.value; });
+    }
+    core.addCleanup(saveDraft);
+
+    function onBeforeUnload(event) {
+      if (!isDirty()) return;
+      event.preventDefault();
+      event.returnValue = '';
+    }
+    window.addEventListener('beforeunload', onBeforeUnload);
+    core.addCleanup(function () { window.removeEventListener('beforeunload', onBeforeUnload); });
+
+    appEl.querySelector('#form-cancel').addEventListener('click', function () { finished = true; });
 
     function revokeNewPreview() {
       if (newPreviewUrl) {
@@ -344,7 +381,7 @@
 
       if (photo.kind === 'new') {
         infoEl.textContent =
-          photo.width + '×' + photo.height + ' · ' + ui.formatBytes(photo.bytes) + ' · 위치 정보 제거됨';
+          '위치 정보를 지웠어요 · ' + ui.formatBytes(photo.bytes);
         removeBtn.hidden = isEdit;
         restoreBtn.hidden = !isEdit;
       } else {
@@ -481,7 +518,18 @@
       checkRadio('category', initCategory);
       checkRadio('condition', initCondition);
       checkRadio('wanted_category', initWanted);
+    } else if (draft && draft.user === draftUser) {
+      titleInput.value = draft.title;
+      noteInput.value = draft.note;
+      Object.keys(draft.radios).forEach(function (n) { checkRadio(n, draft.radios[n]); });
+      Object.keys(draft.selects).forEach(function (sid) { form.querySelector('#' + sid).value = draft.selects[sid]; });
+      if (draft.photo) {
+        newPreviewUrl = URL.createObjectURL(draft.photo.blob);
+        photo = Object.assign({}, draft.photo, { previewUrl: newPreviewUrl });
+      }
+      ui.toast('쓰던 내용을 불러왔어요.');
     }
+    if (!isEdit) draft = null;
     updateConditional(false);
     updateWantedConditional(false);
     updateTitleCount();
@@ -558,6 +606,9 @@
       } else if (title.length > 50) {
         core.setInputError(titleInput, '제목은 50자 이하로 적어 주세요.');
         fail(titleInput);
+      } else if (ui.hasPhoneNumber(title)) {
+        core.setInputError(titleInput, '전화번호는 적지 마세요. 약속은 교환이 성립된 뒤 채팅으로 정해요.');
+        fail(titleInput);
       }
 
       const note = noteInput.value.trim();
@@ -589,7 +640,7 @@
       if (UNIFORM.indexOf(category) !== -1) {
         size = sizeInput.value.trim();
         if (!size) {
-          core.setInputError(sizeInput, '줄 사이즈를 골라 주세요.');
+          core.setInputError(sizeInput, '사이즈를 골라 주세요.');
           fail(sizeInput);
         } else if (size.length > 20) {
           core.setInputError(sizeInput, '사이즈는 20자 이하로 골라 주세요.');
@@ -673,10 +724,12 @@
       try {
         if (isEdit) {
           await api.updateItem(session.user.id, item.id, existingPhotoPath, result.fields, result.blob);
+          finished = true;
           ui.toast('수정했어요.');
           if (core.isCurrent(token)) core.navigate('/item/' + item.id);
         } else {
           const created = await api.createItem(session.user.id, result.fields, result.blob);
+          finished = true;
           ui.toast('물건을 올렸어요.');
           if (core.isCurrent(token)) core.navigate('/item/' + created.id);
         }
