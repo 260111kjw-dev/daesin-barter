@@ -19,6 +19,8 @@
   let unreadIds = new Set();
   let newsFor = null;
   let stopNews = null;
+  let likedIds = new Set();
+  let previousPath = '';
   let pendingScroll = 0;
 
   /* ================================================================== */
@@ -76,7 +78,7 @@
 
   function isProtectedPath(path) {
     return (
-      path === '/new' || path === '/my' || path === '/exchanges' ||
+      path === '/new' || path === '/my' || path === '/likes' || path === '/exchanges' ||
       path.indexOf('/edit/') === 0 || path.indexOf('/exchange/') === 0
     );
   }
@@ -112,6 +114,7 @@
       nav.innerHTML =
         '<a class="nav-link nav-desktop" href="#/" data-home-list>둘러보기</a>' +
         '<a class="nav-link nav-desktop" href="#/exchanges">교환<span class="nav-badge" hidden></span></a>' +
+        '<a class="nav-link nav-desktop" href="#/likes">좋아요</a>' +
         '<a class="nav-link nav-desktop" href="#/my">내 물건</a>' +
         '<span class="nav-nickname nav-desktop">' + ui.esc(currentNickname()) + '님</span>' +
         '<button class="nav-link nav-desktop" type="button" data-action="logout">로그아웃</button>' +
@@ -139,8 +142,77 @@
     bar.innerHTML = !session ? '' :
       tab('#/', 'search', '둘러보기', '', ' data-home-list') +
       tab('#/new', 'plus', '올리기') +
+      tab('#/likes', 'heart', '좋아요') +
       tab('#/exchanges', 'swap', '교환', '<span class="nav-badge" hidden></span>') +
       tab('#/my', 'user', '내 물건');
+  }
+
+  /* ================================================================== */
+  /* 좋아요                                                                */
+  /* ================================================================== */
+
+  function likeButtonHtml(item, big) {
+    const uid = session && session.user ? session.user.id : null;
+    if (!item || !item.id || (uid && uid === item.user_id)) return '';
+    const id = String(item.id);
+    const on = likedIds.has(id);
+    return '<button class="like-btn' + (big ? ' like-btn--big btn btn-secondary' : '') + '" type="button" data-like="' + ui.esc(id) + '" aria-pressed="' + on + '"' +
+      (big ? '' : ' aria-label="' + ui.esc(item.title || '물건') + ' 좋아요"') + '>' +
+      ui.icon('heart', big ? 20 : 21) + (big ? '<span data-like-text>' + (on ? '좋아요한 물건' : '좋아요') + '</span>' : '') + '</button>';
+  }
+
+  function syncLikes(id) {
+    document.querySelectorAll('[data-like]').forEach(function (btn) {
+      const itemId = btn.getAttribute('data-like');
+      if (id && itemId !== id) return;
+      const on = likedIds.has(itemId);
+      btn.setAttribute('aria-pressed', String(on));
+      const text = btn.querySelector('[data-like-text]');
+      if (text) text.textContent = on ? '좋아요한 물건' : '좋아요';
+    });
+  }
+
+  async function refreshLikes() {
+    const uid = session && session.user ? session.user.id : null;
+    likedIds = new Set();
+    if (uid) {
+      try {
+        const ids = await api.fetchLikedIds();
+        if (!session || !session.user || session.user.id !== uid) return;
+        ids.forEach(function (v) { likedIds.add(v); });
+      } catch (err) {
+        console.warn('[likes]', err);
+      }
+    }
+    syncLikes();
+  }
+
+  async function toggleLike(btn) {
+    const id = btn.getAttribute('data-like');
+    if (!session) {
+      ui.toast('좋아요를 누르려면 로그인해 주세요.');
+      navigate(loginRoute(currentRoute.path));
+      return;
+    }
+    if (btn.getAttribute('aria-busy') === 'true') return;
+    btn.setAttribute('aria-busy', 'true');
+    const on = !likedIds.has(id);
+    if (on) likedIds.add(id); else likedIds.delete(id);
+    syncLikes(id);
+    if (on && !REDUCE_MOTION && btn.animate) {
+      btn.querySelector('.icon').animate([{ transform: 'scale(0.7)' }, { transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'ease-out' });
+    }
+    try {
+      await api.setLike(id, on);
+      ui.toast(on ? '좋아요에 담았어요.' : '좋아요를 취소했어요.');
+    } catch (err) {
+      console.error(err);
+      if (on) likedIds.delete(id); else likedIds.add(id);
+      syncLikes(id);
+      ui.toast(api.friendlyError(err, '좋아요를 저장하지 못했어요. 다시 눌러 주세요.'), 'error');
+    } finally {
+      btn.removeAttribute('aria-busy');
+    }
   }
 
   /* ================================================================== */
@@ -221,6 +293,7 @@
       profileFor = null;
     }
     syncNews();
+    if (prevUid !== nextUid) refreshLikes();
   }
 
   async function refreshProfile() {
@@ -414,13 +487,13 @@
     if (item.status === 'reserved') {
       cornerBadge = '<span class="item-badge item-badge--corner item-badge--reserved">예약 중</span>';
     } else if (item.status === 'completed') {
-      cornerBadge = '<span class="item-badge item-badge--corner item-badge--done">교환 완료</span>';
+      cornerBadge = '<span class="item-done">교환됐어요</span>';
     } else if (o.match) {
       cornerBadge = '<span class="item-badge item-badge--corner item-badge--match">교환 가능!</span>';
     }
 
     return (
-      '<article class="item-card">' +
+      '<article class="item-card' + (item.status === 'completed' ? ' item-card--done' : '') + '">' +
         '<a class="item-card-link" href="#/item/' + id + '">' +
           '<div class="item-media" data-photo-holder>' +
             '<img src="' + photo + '" alt="' + title + ' 사진" loading="lazy" decoding="async" data-fallback>' +
@@ -433,6 +506,7 @@
             '<p class="item-meta">' + ui.esc(ui.metaText(item)) + '</p>' +
           '</div>' +
         '</a>' +
+        '<div class="like-slot">' + likeButtonHtml(item) + '</div>' +
       '</article>'
     );
   }
@@ -633,8 +707,9 @@
       handleRoute();
       return;
     }
-    const opening = from === '/' && itemIdOf(to);
-    const closing = to === '/' && itemIdOf(from);
+    const isList = function (path) { return path === '/' || path === '/likes'; };
+    const opening = isList(from) && itemIdOf(to);
+    const closing = isList(to) && itemIdOf(from);
     const source = opening ? cardMedia(opening) : (closing ? APP.querySelector('.detail-media') : null);
     if (source) source.style.viewTransitionName = 'item-photo';
     let landed = null;
@@ -665,6 +740,7 @@
     }
 
     const route = parseHash(location.hash);
+    if (currentRoute.path !== route.path) previousPath = currentRoute.path;
     currentRoute = route;
     pendingScroll = 0;
     markCurrentNav();
@@ -688,6 +764,9 @@
       } else if (route.path === '/my') {
         if (!guardAuth(route)) return;
         await views.my(route, token);
+      } else if (route.path === '/likes') {
+        if (!guardAuth(route)) return;
+        await views.likes(route, token);
       } else if (route.path === '/exchanges') {
         if (!guardAuth(route)) return;
         await views.exchanges(route, token);
@@ -721,8 +800,13 @@
         handleRoute();
         return;
       }
+      const like = event.target.closest('[data-like]');
+      if (like) {
+        toggleLike(like);
+        return;
+      }
       // 로고나 메뉴로 홈에 가면 검색 조건을 비우고 처음부터 보여 줍니다.
-      const home = event.target.closest('.site-header a[href="#/"], #tabbar a[href="#/"]');
+      const home = event.target.closest('.site-header a[href="#/"], #tabbar a[href="#/"], a[data-home-list]');
       if (home) {
         views.homeReset(home.hasAttribute('data-home-list'));
         if (currentRoute.path === '/' && !event.metaKey && !event.ctrlKey) {
@@ -805,6 +889,8 @@
     emptyStateHtml: emptyStateHtml,
     inlineErrorHtml: inlineErrorHtml,
     itemCardHtml: itemCardHtml,
+    likeButtonHtml: likeButtonHtml,
+    previousPath: function () { return previousPath; },
     pairHtml: pairHtml,
     statusChip: statusChip,
     specRow: specRow,

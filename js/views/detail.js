@@ -298,7 +298,7 @@
             '<h2 class="panel-title">내 물건과 짝이 맞는지 확인해 볼까요?</h2>' +
             '<p class="panel-sub">로그인하면 내 물건과 서로 짝이 맞을 때 ‘교환 가능!’으로 알려 드려요.</p>' +
             '<div class="panel-actions">' +
-              '<a class="btn btn-primary btn-small" href="' + core.loginRoute('/item/' + item.id) + '">로그인하고 확인하기</a>' +
+              '<a class="btn btn-primary btn-small" href="#' + core.loginRoute('/item/' + item.id) + '">로그인하고 확인하기</a>' +
             '</div>' +
           '</section>';
       }
@@ -306,10 +306,13 @@
 
     appEl.innerHTML =
       '<section class="detail view-enter">' +
-        '<a class="back-link" href="#/">' + ui.icon('chevron-left', 18) + '둘러보기</a>' +
+        (core.previousPath() === '/likes'
+          ? '<a class="back-link" href="#/likes">' + ui.icon('chevron-left', 18) + '좋아요</a>'
+          : '<a class="back-link" href="#/">' + ui.icon('chevron-left', 18) + '둘러보기</a>') +
         '<div class="detail-grid">' +
-          '<div class="detail-media' + photoHolderClass + '" data-photo-holder>' +
+          '<div class="detail-media' + photoHolderClass + (item.status === 'completed' ? ' detail-media--done' : '') + '" data-photo-holder>' +
             photoInner +
+            (item.status === 'completed' ? '<span class="item-done">교환됐어요</span>' : '') +
           '</div>' +
           '<div class="detail-info">' +
             '<div class="detail-eyebrow">' +
@@ -319,6 +322,7 @@
             '<h1 class="detail-title">' + titleEsc + '</h1>' +
             '<p class="detail-want"><span class="want-dot" aria-hidden="true"></span>받고 싶어요 · ' + ui.esc(ui.wantText(item)) + '</p>' +
             (item.note ? '<p class="detail-memo">' + ui.esc(item.note) + '</p>' : '') +
+            core.likeButtonHtml(item, true) +
             '<dl class="spec-list">' + specs.join('') + '</dl>' +
             '<p class="detail-note">' +
               ui.icon('shield', 20) +

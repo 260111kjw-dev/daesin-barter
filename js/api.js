@@ -171,8 +171,9 @@
   }
 
   async function fetchItems({ category = '', q = '', from = 0, to = 23 } = {}) {
-    // 이미 교환이 끝난 물건은 목록에서 빼고, 예약 중인 물건은 뒤로 보냅니다.
-    let query = sb.from('items').select(ITEM_SELECT, { count: 'exact' }).neq('status', 'completed');
+    // 교환 가능 → 예약 중 → 교환 완료 순서로 보여 주고, 끝난 지 일주일이 넘은 물건은 뺍니다.
+    const week = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    let query = sb.from('items').select(ITEM_SELECT, { count: 'exact' }).or('status.neq.completed,updated_at.gte.' + week);
     if (CATEGORIES.includes(category)) query = query.eq('category', category);
     const term = String(q == null ? '' : q).trim().slice(0, 50);
     if (term) {
@@ -181,13 +182,40 @@
     }
 
     const { data, error, count } = await query
-      .order('status', { ascending: true })
+      .order('list_rank', { ascending: true })
       .order('created_at', { ascending: false })
       .order('id', { ascending: true })
       .range(from, to);
 
     if (error) throw error;
     return { items: data || [], count: count == null ? (data || []).length : count };
+  }
+
+  /* 좋아요 (본인 것만 읽고 쓸 수 있습니다) */
+  async function fetchLikedIds() {
+    const { data, error } = await sb.from('likes').select('item_id');
+    if (error) throw error;
+    return (data || []).map(function (row) { return String(row.item_id); });
+  }
+
+  async function fetchLikedItems() {
+    const { data, error } = await sb
+      .from('likes')
+      .select('created_at,items(' + ITEM_SELECT + ')')
+      .order('created_at', { ascending: false })
+      .limit(200);
+    if (error) throw error;
+    return (data || []).map(function (row) { return row.items; }).filter(Boolean);
+  }
+
+  async function setLike(itemId, on) {
+    if (on) {
+      const { error } = await sb.from('likes').insert({ item_id: itemId });
+      if (error && error.code !== '23505') throw error; // 이미 눌러 둔 좋아요는 성공으로 봅니다.
+    } else {
+      const { error } = await sb.from('likes').delete().eq('item_id', itemId);
+      if (error) throw error;
+    }
   }
 
   async function fetchItem(id) {
@@ -588,6 +616,9 @@
     signIn,
     signOut,
     fetchProfile,
+    fetchLikedIds,
+    fetchLikedItems,
+    setLike,
     updateNickname,
     nicknameProblem,
     planDays,

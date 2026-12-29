@@ -4483,3 +4483,100 @@ dialog.dialog {
     display: none;
   }
 }
+
+/* --------------------------------------------------------------------------
+   좋아요 · 교환이 끝난 물건
+   -------------------------------------------------------------------------- */
+
+.item-card {
+  position: relative;
+}
+
+/* 사진과 같은 크기의 빈 칸을 겹쳐 하트를 사진 오른쪽 아래에 둡니다. */
+.like-slot {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  aspect-ratio: 4 / 3;
+  padding: 8px;
+  pointer-events: none;
+}
+
+.like-btn:not(.like-btn--big) {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(12, 8, 24, 0.62);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: #fff;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.like-btn:not(.like-btn--big):hover {
+  background: rgba(38, 26, 74, 0.86);
+}
+
+.like-btn[aria-pressed="true"] .icon {
+  color: #ff6fae;
+  fill: currentColor;
+}
+
+.like-btn--big {
+  margin: 0 0 18px;
+}
+
+.item-done {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(6, 3, 14, 0.58);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.detail-media .item-done {
+  font-size: 28px;
+}
+
+.item-card--done .item-media img,
+.detail-media--done img {
+  filter: grayscale(0.85);
+}
+
+.item-card--done .item-body {
+  opacity: 0.62;
+}
+
+.likes-page {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 40px var(--page-pad) 80px;
+}
+
+.tabbar {
+  grid-template-columns: repeat(5, 1fr);
+}
+
+@media (max-width: 599px) {
+  .like-slot {
+    aspect-ratio: 1;
+    padding: 6px;
+  }
+
+  .item-done {
+    font-size: 17px;
+  }
+}
