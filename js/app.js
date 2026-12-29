@@ -110,20 +110,37 @@
     if (!nav) return;
     if (session) {
       nav.innerHTML =
-        '<a class="nav-link nav-desktop" href="#/">둘러보기</a>' +
-        '<a class="nav-link" href="#/exchanges">교환<span class="nav-badge" id="nav-badge" hidden></span></a>' +
-        '<a class="nav-link" href="#/my">내 물건</a>' +
+        '<a class="nav-link nav-desktop" href="#/" data-home-list>둘러보기</a>' +
+        '<a class="nav-link nav-desktop" href="#/exchanges">교환<span class="nav-badge" hidden></span></a>' +
+        '<a class="nav-link nav-desktop" href="#/my">내 물건</a>' +
         '<span class="nav-nickname nav-desktop">' + ui.esc(currentNickname()) + '님</span>' +
         '<button class="nav-link nav-desktop" type="button" data-action="logout">로그아웃</button>' +
-        '<a class="btn btn-primary btn-small nav-cta" href="#/new">올리기</a>';
+        '<a class="btn btn-primary btn-small nav-cta nav-desktop" href="#/new">올리기</a>';
     } else {
       nav.innerHTML =
-        '<a class="nav-link nav-desktop" href="#/">둘러보기</a>' +
+        '<a class="nav-link nav-desktop" href="#/" data-home-list>둘러보기</a>' +
         '<a class="nav-link" href="#/login">로그인</a>' +
         '<a class="btn btn-primary btn-small nav-cta" href="#/signup">가입하기</a>';
     }
+    renderTabbar();
     renderBadge();
     markCurrentNav();
+  }
+
+  /** 휴대폰에서 엄지로 누르기 쉬운 아래쪽 메뉴 (로그인했을 때만) */
+  function renderTabbar() {
+    const bar = document.getElementById('tabbar');
+    if (!bar) return;
+    bar.hidden = !session;
+    document.body.classList.toggle('has-tabs', !!session);
+    const tab = function (href, icon, label, extra, attr) {
+      return '<a class="tab" href="' + href + '"' + (attr || '') + '><span class="tab-icon">' + ui.icon(icon, 23) + (extra || '') + '</span><span>' + label + '</span></a>';
+    };
+    bar.innerHTML = !session ? '' :
+      tab('#/', 'search', '둘러보기', '', ' data-home-list') +
+      tab('#/new', 'plus', '올리기') +
+      tab('#/exchanges', 'swap', '교환', '<span class="nav-badge" hidden></span>') +
+      tab('#/my', 'user', '내 물건');
   }
 
   /* ================================================================== */
@@ -131,11 +148,11 @@
   /* ================================================================== */
 
   function renderBadge() {
-    const badge = document.getElementById('nav-badge');
-    if (!badge) return;
     const n = unreadIds.size;
-    badge.hidden = n === 0;
-    badge.innerHTML = n === 0 ? '' : '<span aria-hidden="true">' + (n > 9 ? '9+' : n) + '</span><span class="sr-only">새 소식 ' + n + '개</span>';
+    document.querySelectorAll('.nav-badge').forEach(function (badge) {
+      badge.hidden = n === 0;
+      badge.innerHTML = n === 0 ? '' : '<span aria-hidden="true">' + (n > 9 ? '9+' : n) + '</span><span class="sr-only">새 소식 ' + n + '개</span>';
+    });
   }
 
   async function refreshUnread() {
@@ -588,7 +605,7 @@
 
   /** 지금 보고 있는 메뉴를 표시합니다. */
   function markCurrentNav() {
-    document.querySelectorAll('#nav-links a[href]').forEach(function (a) {
+    document.querySelectorAll('#nav-links a[href], #tabbar a[href]').forEach(function (a) {
       if (a.getAttribute('href') === '#' + currentRoute.path) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
     });
@@ -625,12 +642,12 @@
       const wait = function (ms) { return new Promise(function (done) { window.setTimeout(done, ms); }); };
       if (source) source.style.viewTransitionName = '';
       // 인터넷이 느리면 오래 멈춰 있지 않고 바로 넘어갑니다.
-      await Promise.race([handleRoute(), wait(source ? 1200 : 600)]);
+      await Promise.race([handleRoute(), wait(source ? 700 : 250)]);
       if (!source) return;
       landed = opening ? APP.querySelector('.detail-media') : cardMedia(closing);
       if (!landed) return;
       const img = landed.querySelector('img');
-      if (img && img.decode) await Promise.race([img.decode().catch(function () {}), wait(300)]);
+      if (img && img.decode) await Promise.race([img.decode().catch(function () {}), wait(160)]);
       landed.style.viewTransitionName = 'item-photo';
     });
     const clear = function () { if (landed) landed.style.viewTransitionName = ''; };
@@ -705,9 +722,9 @@
         return;
       }
       // 로고나 메뉴로 홈에 가면 검색 조건을 비우고 처음부터 보여 줍니다.
-      const home = event.target.closest('.site-header a[href="#/"]');
+      const home = event.target.closest('.site-header a[href="#/"], #tabbar a[href="#/"]');
       if (home) {
-        views.homeReset();
+        views.homeReset(home.hasAttribute('data-home-list'));
         if (currentRoute.path === '/' && !event.metaKey && !event.ctrlKey) {
           event.preventDefault();
           handleRoute();

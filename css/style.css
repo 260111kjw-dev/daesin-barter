@@ -3977,8 +3977,8 @@ dialog.report-dialog {
 
 .stage {
   position: relative;
-  height: 460vh;
-  height: 460svh;
+  height: 340vh;
+  height: 340svh;
   margin-top: calc(-1 * (var(--header-h) + 1px));
   color: #fff;
 }
@@ -4322,15 +4322,15 @@ dialog.dialog {
 }
 
 ::view-transition-old(root) {
-  animation: page-out 0.26s ease both;
+  animation: page-out 0.16s ease both;
 }
 
 ::view-transition-new(root) {
-  animation: page-in 0.6s ease both;
+  animation: page-in 0.32s ease both;
 }
 
 ::view-transition-group(item-photo) {
-  animation-duration: 0.62s;
+  animation-duration: 0.42s;
   animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
@@ -4347,13 +4347,13 @@ dialog.dialog {
 }
 
 .view-enter {
-  animation: view-in 0.75s cubic-bezier(0.22, 0.8, 0.24, 1) both;
+  animation: view-in 0.45s cubic-bezier(0.22, 0.8, 0.24, 1) both;
 }
 
 @keyframes view-in {
   from {
     opacity: 0;
-    transform: translateY(26px) scale(0.985);
+    transform: translateY(14px);
   }
   to {
     opacity: 1;
@@ -4387,5 +4387,99 @@ dialog.dialog {
 @media (prefers-reduced-motion: reduce) {
   .view-enter {
     animation: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   휴대폰 아래쪽 메뉴
+   -------------------------------------------------------------------------- */
+
+.tabbar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 40;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(8, 5, 16, 0.82);
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  backdrop-filter: blur(22px) saturate(1.5);
+  transition: transform 0.2s ease;
+  view-transition-name: tabbar;
+}
+
+.tabbar[hidden] {
+  display: none;
+}
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 52px;
+  border-radius: 14px;
+  color: #b3acc8;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tab[aria-current="page"] {
+  color: #fff;
+}
+
+.tab[aria-current="page"] .tab-icon {
+  color: var(--accent-text);
+}
+
+.tab-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.tab .nav-badge {
+  position: absolute;
+  top: -5px;
+  left: 15px;
+  margin: 0;
+}
+
+@media (max-width: 719px) {
+  .has-tabs {
+    padding-bottom: calc(66px + env(safe-area-inset-bottom));
+  }
+
+  .has-tabs .toast-root {
+    bottom: calc(82px + env(safe-area-inset-bottom));
+  }
+
+  .has-tabs .stage-actions {
+    bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+
+  /* 글자를 입력할 때는 키보드 위로 겹치지 않게 숨깁니다. */
+  .has-tabs:has(input:not([type="radio"]):not([type="file"]):focus, textarea:focus) .tabbar {
+    transform: translateY(110%);
+  }
+}
+
+@media (min-width: 720px) {
+  .tabbar {
+    display: none;
+  }
+}
+
+.tab {
+  text-decoration: none;
+}
+
+@media (max-width: 719px) {
+  .has-tabs .site-header .nav-cta {
+    display: none;
   }
 }

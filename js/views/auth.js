@@ -110,7 +110,10 @@
 
         await core.adoptSession(result.data.session);
         ui.toast(core.getNickname() + '님, 어서 오세요!');
-        if (core.isCurrent(token)) core.navigate(next);
+        if (core.isCurrent(token)) {
+          if (next === '/') window.Barter.views.homeReset(true);
+          core.navigate(next);
+        }
       } catch (err) {
         if (!core.isCurrent(token)) return;
         core.showAlert(alertEl, api.friendlyError(err, '로그인하지 못했어요. 잠시 후 다시 시도해 주세요.'));
@@ -255,7 +258,10 @@
 
         await core.adoptSession(result.data.session);
         ui.toast('환영해요, ' + core.getNickname() + '님!');
-        if (core.isCurrent(token)) core.navigate(next);
+        if (core.isCurrent(token)) {
+          if (next === '/') window.Barter.views.homeReset(true);
+          core.navigate(next);
+        }
       } catch (err) {
         if (!core.isCurrent(token)) return;
         const message = api.friendlyError(err, '가입하지 못했어요. 잠시 후 다시 시도해 주세요.');

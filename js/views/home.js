@@ -7,7 +7,25 @@
   // 물건을 보고 돌아왔을 때 고르던 종류·검색어·위치를 그대로 살립니다.
   let saved = null;
   let forget = false;
-  window.Barter.views.homeReset = function () { saved = null; forget = true; };
+  let toList = false;
+  /** list 가 참이면 첫 장면을 건너뛰고 물건 목록부터 보여 줍니다. */
+  window.Barter.views.homeReset = function (list) {
+    saved = null;
+    forget = true;
+    toList = !!list;
+  };
+
+  /** 전에 와 본 학생이 로그인한 채로 다시 열면 목록부터 보여 줍니다. */
+  function seenBefore() {
+    try {
+      const seen = window.localStorage.getItem('barter:seen') === '1';
+      window.localStorage.setItem('barter:seen', '1');
+      return seen;
+    } catch (err) {
+      return false;
+    }
+  }
+  let firstOpen = true;
 
   window.Barter.views.home = async function (route, token) {
     const core = window.Barter.core;
@@ -29,6 +47,9 @@
     const back = saved;
     saved = null;
     forget = false;
+    const startAtList = !back && (toList || (firstOpen && seenBefore() && !!core.getSession()));
+    toList = false;
+    firstOpen = false;
     if (back) {
       state.category = back.category;
       state.q = back.q;
@@ -114,6 +135,11 @@
         '</section>' +
       '</div>';
 
+    function listTop() {
+      const head = appEl.querySelector('#browse');
+      return head ? head.getBoundingClientRect().top + window.scrollY - 104 : 0;
+    }
+    if (startAtList) window.scrollTo(0, listTop());
     core.addCleanup(window.Barter.stage.mount(appEl.querySelector('#stage'), { still: core.REDUCE_MOTION }));
 
     const grid = appEl.querySelector('#item-grid');
@@ -387,5 +413,6 @@
     loadRanking();
     await load();
     if (back && core.isCurrent(token)) core.restoreScroll(back.y);
+    if (startAtList && core.isCurrent(token)) core.restoreScroll(listTop());
   };
 })();
