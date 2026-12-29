@@ -1,6 +1,6 @@
 # 대신교환
 
-사이트 주소: https://daesin-exchange.onrender.com (Render 무료 정적 사이트, main에 올리면 자동 배포)
+사이트 주소: https://daesin-exchange.onrender.com (Render 무료 정적 사이트. main에 올린 뒤 Render에서 Manual Deploy를 눌러야 반영됩니다)
 
 대전대신고 학생들이 **돈 없이** 물건을 주고받는 웹사이트입니다.
 HTML/CSS/JavaScript와 Supabase(무료 플랜)로 만들었고, 별도 빌드 도구 없이 정적 파일 그대로 GitHub Pages에 올릴 수 있습니다.
