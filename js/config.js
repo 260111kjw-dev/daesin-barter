@@ -11,6 +11,7 @@ window.APP_CONFIG = Object.freeze({
   SUPABASE_URL: 'https://rllholhhcevshlhrysqr.supabase.co',
   SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_hI_gulu7LBISnB3-gZ4A9w_TDAKc6d0',
   // 아이디는 내부적으로 "<아이디>@260111kjw-dev.github.io" 이메일 모양으로 바꿔 Supabase Auth에 전달합니다.
+  // 사이트 주소가 바뀌어도 이 값은 그대로 두어야 이미 가입한 학생이 로그인할 수 있습니다.
   AUTH_EMAIL_DOMAIN: '260111kjw-dev.github.io',
   STORAGE_BUCKET: 'item-photos',
   PAGE_SIZE: 24,
