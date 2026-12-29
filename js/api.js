@@ -26,6 +26,8 @@
   const UNIFORM_SIZES = Object.freeze(['85', '90', '95', '100', '105', '110', '115', '120', 'S', 'M', 'L', 'XL']);
   const ANY = '상관없음';
   const PLAN_TIMES = Object.freeze(['점심시간', '저녁시간', '종례 후']);
+  // 오늘 약속은 이 시각(시)이 지나면 고를 수 없습니다. 학교 시간표에 맞게 바꿔 주세요.
+  const PLAN_TIME_ENDS = Object.freeze({ '점심시간': 14, '저녁시간': 20, '종례 후': 22 });
   const PLAN_PLACES = Object.freeze(['도서관 앞', '급식실 앞', '교실 앞']);
   // 날짜가 해마다 같은 공휴일 (약속 날짜에서 뺍니다)
   const HOLIDAYS = Object.freeze(['1/1', '3/1', '5/5', '6/6', '8/15', '10/3', '10/9', '12/25']);
@@ -146,7 +148,7 @@
     return '';
   }
 
-  /** 약속 날짜로 고를 수 있는 앞으로의 평일 5일 (오늘 포함) */
+  /** 약속 날짜로 고를 수 있는 앞으로의 평일 5일 (오늘은 고를 시간이 남았을 때만) */
   function planDays() {
     const names = ['일', '월', '화', '수', '목', '금', '토'];
     const out = [];
@@ -155,11 +157,19 @@
       const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
       if (d.getDay() === 0 || d.getDay() === 6) continue;
       if (HOLIDAYS.includes((d.getMonth() + 1) + '/' + d.getDate())) continue;
+      if (i === 0 && PLAN_TIMES.every(function (t) { return today.getHours() >= PLAN_TIME_ENDS[t]; })) continue;
       const value = (d.getMonth() + 1) + '월 ' + d.getDate() + '일(' + names[d.getDay()] + ')';
       const short = (d.getMonth() + 1) + '/' + d.getDate() + '(' + names[d.getDay()] + ')';
       out.push({ value: value, label: i === 0 ? '오늘' : (i === 1 ? '내일' : short) });
     }
     return out;
+  }
+
+  /** 고른 날짜와 시간이 아직 지나지 않았는지 */
+  function isPlanOpen(dayValue, time) {
+    const day = planDays().find(function (d) { return d.value === dayValue; });
+    if (!day) return false;
+    return day.label !== '오늘' || new Date().getHours() < PLAN_TIME_ENDS[time];
   }
 
   /* ------------------------------------------------------------------ */
@@ -622,6 +632,7 @@
     updateNickname,
     nicknameProblem,
     planDays,
+    isPlanOpen,
     fetchItems,
     fetchItem,
     fetchItemsByIds,

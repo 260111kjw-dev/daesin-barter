@@ -386,6 +386,11 @@
     }
 
     function updatePlan() {
+      // 오늘을 골랐으면 이미 지난 시간은 고를 수 없게 합니다.
+      if (planDay && planTime && !api.isPlanOpen(planDay, planTime)) planTime = '';
+      root.querySelectorAll('[data-plan="time"]').forEach(function (btn) {
+        btn.disabled = !!planDay && !api.isPlanOpen(planDay, btn.getAttribute('data-value'));
+      });
       root.querySelectorAll('[data-plan]').forEach(function (btn) {
         const on = btn.getAttribute('data-value') === { day: planDay, time: planTime, place: planPlace }[btn.getAttribute('data-plan')];
         btn.classList.toggle('is-active', on);
@@ -630,6 +635,7 @@
       core.attachImageFallbacks(root);
       if (chatHtml) {
         renderMessages();
+        updatePlan();
         if (draftText) {
           const input = root.querySelector('#chat-input');
           if (input) input.value = draftText;
@@ -717,6 +723,14 @@
     async function submitPlan() {
       const text = planText();
       if (!text || sending || !exchange || exchange.status !== 'accepted') return;
+      // 화면을 오래 열어 둔 사이에 시간이 지났으면 날짜부터 새로 그립니다.
+      if (!api.isPlanOpen(planDay, planTime)) {
+        planDay = '';
+        planTime = '';
+        renderAll(currentDraft());
+        setChatError('이미 지난 시간이에요. 날짜와 시간을 다시 골라 주세요.');
+        return;
+      }
       sending = true;
       setChatError('');
       updatePlan();

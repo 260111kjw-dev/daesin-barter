@@ -132,9 +132,19 @@
     return extra ? item.condition + ' · ' + extra : item.condition;
   }
 
+  // 휴대폰 번호는 숫자 사이에 띄어쓰기·기호가 3개까지 끼거나 한글 숫자(공일공)로 적어도 찾습니다.
+  // supabase/migrations/0009 와 같은 규칙이라 한쪽을 고치면 다른 쪽도 함께 고칩니다.
+  const PHONE_GAP = '[^0-9A-Za-z가-힣ㄱ-ㅎㅏ-ㅣ]{0,3}';
+  const MOBILE_RE = new RegExp(
+    '(?:^|[^0-9])(?:82' + PHONE_GAP + '[0공영]?|[0공영])' + PHONE_GAP + '[1일]' + PHONE_GAP + '[016789공영일육칠팔구]' +
+    '(?:' + PHONE_GAP + '[0-9공영일이삼사오육칠팔구]){7,8}(?![0-9])'
+  );
+  const PHONE_RE = /(?:^|[^0-9])0\d{1,2}[-.\s]?\d{3,4}[-.\s]?\d{4}(?:[^0-9]|$)/;
+
   /** 전화번호처럼 보이는 숫자가 있는지 */
   function hasPhoneNumber(text) {
-    return /(?:^|[^0-9])0\d{1,2}[-.\s]?\d{3,4}[-.\s]?\d{4}(?:[^0-9]|$)/.test(String(text || ''));
+    const value = String(text || '').normalize('NFKC');
+    return MOBILE_RE.test(value) || PHONE_RE.test(value);
   }
 
   /** 채팅 날짜 줄에 쓰는 '12월 29일 화요일' */

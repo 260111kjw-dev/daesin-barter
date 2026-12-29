@@ -88,7 +88,7 @@
     const value = String(raw || '');
     if (!value || value.charAt(0) !== '/') return fallback;
     if (value.indexOf('//') === 0 || value.indexOf('\\') !== -1) return fallback;
-    if (/^\/(?:new|my|exchanges|item\/[0-9a-fA-F-]{36}|edit\/[0-9a-fA-F-]{36}|exchange\/[0-9a-fA-F-]{36})?$/.test(value)) return value;
+    if (/^\/(?:new|my|likes|exchanges|item\/[0-9a-fA-F-]{36}|edit\/[0-9a-fA-F-]{36}|exchange\/[0-9a-fA-F-]{36})?$/.test(value)) return value;
     return fallback;
   }
 
