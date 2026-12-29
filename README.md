@@ -91,7 +91,7 @@ supabase/migrations/0005_popular_items_detail.sql  인기 순위에 받고 싶�
 supabase/migrations/0006_offers_unread_plan_note.sql  한 줄 설명·제안하기·약속 버튼·새 소식·종류별 순위 (적용됨)
 supabase/migrations/0007_consumer_polish.sql  종류 ‘기타’·약속 날짜·거절/취소 알림 (적용됨)
 supabase/migrations/0008_likes_and_done_items.sql  좋아요(본인만 볼 수 있음)·목록 순서 (적용됨)
-supabase/migrations/0009_block_phone_in_chat.sql  채팅 전화번호 차단을 DB에서도 검사 (아직 적용 안 됨)
+supabase/migrations/0009_block_phone_in_chat.sql  채팅 전화번호 차단을 DB에서도 검사 (적용됨)
 ```
 
 주소는 해시 방식이라 서버 라우팅 설정이 필요 없습니다.
@@ -109,7 +109,7 @@ supabase/migrations/0009_block_phone_in_chat.sql  채팅 전화번호 차단을 
 
 ## 데이터베이스와 보안(RLS)
 
-자세한 정의는 `supabase/migrations/`의 SQL 파일에 있습니다. (`0001`~`0008` 적용됨, `0009`는 아직 적용 안 됨)
+자세한 정의는 `supabase/migrations/`의 SQL 파일에 있습니다. (`0001`~`0009` 모두 적용됨)
 
 - **`public.profiles`**: `id`(auth.users 참조), `nickname`, 생성/수정 시각만 저장. 아이디·이메일·비밀번호는 저장하지 않습니다.
   - 읽기: 누구나 / 쓰기·수정: 본인만
