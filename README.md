@@ -74,7 +74,8 @@ js/config.js                   공개 설정(URL, 공개 키, 버킷 이름, 페
 js/api.js                      상수, 아이디 변환·검증, Auth·DB·Storage·교환/채팅 호출
 js/ui.js                       이스케이프, 토스트, 아이콘 등 화면 도우미
 js/image.js                    사진 축소·재인코딩(EXIF/GPS 제거) · HEIC 변환
-js/views/home.js               홈: 히어로, 인기 순위, 검색, 종류 필터, 목록, 더 보기, 교환 가능! 배지
+js/stage.js                    홈 첫 화면의 3D 장면(스크롤에 맞춰 교복→문제집→연필→목록, WebGL 셰이더)
+js/views/home.js               홈: 첫 화면, 인기 순위, 검색, 종류 필터, 목록, 더 보기, 교환 가능! 배지
 js/views/auth.js               로그인 / 회원가입
 js/views/form.js               물건 올리기 / 수정 (공용 폼)
 js/views/detail.js             물건 상세 · 짝 찾기 · 받은 교환 신청

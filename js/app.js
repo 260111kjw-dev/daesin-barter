@@ -594,6 +594,48 @@
     });
   }
 
+  function itemIdOf(path) {
+    const m = /^\/item\/([0-9a-f-]{36})$/i.exec(path);
+    return m ? m[1].toLowerCase() : '';
+  }
+
+  function cardMedia(id) {
+    const link = APP.querySelector('.item-card-link[href="#/item/' + id + '"]');
+    return link ? link.querySelector('.item-media') : null;
+  }
+
+  /**
+   * 목록의 사진이 커지며 상세 화면으로, 돌아올 때는 다시 작아지며 목록으로 이어집니다.
+   * 브라우저가 지원하지 않거나 움직임 줄이기를 켰으면 바로 화면만 바꿉니다.
+   */
+  function morphRoute() {
+    const from = currentRoute.path;
+    const to = parseHash(location.hash).path;
+    const opening = from === '/' && itemIdOf(to);
+    const closing = to === '/' && itemIdOf(from);
+    const source = opening ? cardMedia(opening) : (closing ? APP.querySelector('.detail-media') : null);
+    if (!source || REDUCE_MOTION || document.hidden || typeof document.startViewTransition !== 'function') {
+      handleRoute();
+      return;
+    }
+    source.style.viewTransitionName = 'item-photo';
+    let landed = null;
+    const move = document.startViewTransition(async function () {
+      const wait = function (ms) { return new Promise(function (done) { window.setTimeout(done, ms); }); };
+      source.style.viewTransitionName = '';
+      // 인터넷이 느리면 오래 멈춰 있지 않고 바로 넘어갑니다.
+      await Promise.race([handleRoute(), wait(1200)]);
+      landed = opening ? APP.querySelector('.detail-media') : cardMedia(closing);
+      if (!landed) return;
+      const img = landed.querySelector('img');
+      if (img && img.decode) await Promise.race([img.decode().catch(function () {}), wait(300)]);
+      landed.style.viewTransitionName = 'item-photo';
+    });
+    const clear = function () { if (landed) landed.style.viewTransitionName = ''; };
+    move.finished.then(clear, clear);
+    move.ready.catch(function () {});
+  }
+
   async function handleRoute() {
     const token = ++routeToken;
     runCleanups();
@@ -706,7 +748,7 @@
 
     window.addEventListener('hashchange', function () {
       if (location.hash && location.hash.indexOf('#/') !== 0) return;
-      handleRoute();
+      morphRoute();
     });
 
     await handleRoute();

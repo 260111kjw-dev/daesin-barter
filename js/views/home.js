@@ -48,47 +48,29 @@
       })
       .join('');
 
-    const heroArt =
-      '<div class="hero-art reveal" aria-hidden="true">' +
-        '<div class="art-card art-card--back">' +
-          '<div class="art-thumb art-thumb--back">' + ui.icon('shirt', 72) + '</div>' +
-          '<div class="art-foot"><span class="art-tag">내 물건</span><span class="art-sample">교복 · 95</span></div>' +
-        '</div>' +
-        '<div class="art-card art-card--front">' +
-          '<div class="art-thumb art-thumb--front">' + ui.icon('book', 72) + '</div>' +
-          '<div class="art-foot"><span class="art-tag">받고 싶은 것</span><span class="art-sample">문제집</span></div>' +
-        '</div>' +
-        '<div class="art-swap">' + ui.icon('swap', 30) + '</div>' +
-      '</div>';
-
     appEl.innerHTML =
-      '<div class="home view-enter">' +
-        '<section class="hero" aria-labelledby="hero-title">' +
-          '<div class="hero-copy">' +
-            '<p class="eyebrow reveal">대전대신고 학생 물물교환</p>' +
-            '<h1 class="hero-title reveal" id="hero-title">필요한 건,<br><span class="accent">다른 걸로.</span></h1>' +
-            '<p class="hero-sub reveal">돈 없이, 가진 물건을 바꿔요.<br>교복부터 문제집까지 필요한 걸 찾아보세요.</p>' +
-            '<div class="hero-actions reveal">' +
-              '<a class="btn btn-primary btn-lg" href="#/new">물건 올리기</a>' +
-              '<button class="btn btn-ghost btn-lg" type="button" id="hero-browse">둘러보기 ' + ui.icon('arrow-down', 18) + '</button>' +
-            '</div>' +
+      '<section class="stage' + (core.REDUCE_MOTION ? ' stage--still' : '') + '" id="stage" aria-labelledby="hero-title">' +
+        '<div class="stage-pin">' +
+          '<canvas class="stage-canvas" aria-hidden="true"></canvas>' +
+          '<div class="stage-copy" data-from="0" data-to="0.13">' +
+            '<h1 class="stage-title" id="hero-title">대신교환</h1>' +
+            '<p class="stage-sub">필요한 건, 다른 걸로.</p>' +
           '</div>' +
-          heroArt +
-        '</section>' +
-
-        '<section class="steps" aria-labelledby="steps-title">' +
-          '<h2 class="sr-only" id="steps-title">이렇게 바꿔요</h2>' +
-          '<ol class="steps-list">' +
-            '<li><span class="steps-no" aria-hidden="true">1</span><div><strong>올리기</strong><p>안 쓰는 물건을 사진 1장과 함께 올려요.</p></div></li>' +
-            '<li><span class="steps-no" aria-hidden="true">2</span><div><strong>신청하기</strong><p>마음에 드는 물건에 ‘교환할래요’를 눌러요.</p></div></li>' +
-            '<li><span class="steps-no" aria-hidden="true">3</span><div><strong>만나서 바꾸기</strong><p>상대도 좋다고 하면 채팅으로 약속을 정해요.</p></div></li>' +
-          '</ol>' +
-        '</section>' +
-
+          '<p class="stage-line" data-from="0.13" data-to="0.30">작아진 교복이</p>' +
+          '<p class="stage-line" data-from="0.35" data-to="0.60">찾던 문제집이 되고</p>' +
+          '<p class="stage-line" data-from="0.64" data-to="0.86">안 쓰던 연필도 새 주인을 만나요</p>' +
+          '<div class="stage-actions" data-from="0" data-to="0.13">' +
+            '<a class="btn btn-primary btn-lg" href="#/new">물건 올리기</a>' +
+            '<button class="btn btn-lg stage-browse" type="button" id="hero-browse">둘러보기</button>' +
+            '<p class="stage-note">대전대신고 학생끼리, 돈 없이 바꿔요.</p>' +
+          '</div>' +
+          '<div class="stage-gate" aria-hidden="true"></div>' +
+        '</div>' +
+      '</section>' +
+      '<div class="home">' +
         '<section class="browse" id="browse" aria-labelledby="browse-title">' +
           '<div class="browse-head">' +
             '<div>' +
-              '<p class="eyebrow">둘러보기</p>' +
               '<h2 class="section-title" id="browse-title">지금 올라온 물건</h2>' +
             '</div>' +
             '<p class="browse-count" id="browse-count" aria-live="polite"></p>' +
@@ -108,10 +90,18 @@
           '</div>' +
         '</section>' +
 
+        '<section class="steps" aria-labelledby="steps-title">' +
+          '<h2 class="section-title" id="steps-title">세 번이면 끝나요</h2>' +
+          '<ol class="steps-list">' +
+            '<li><div><strong>올리기</strong><p>안 쓰는 물건을 사진 1장과 함께 올려요.</p></div></li>' +
+            '<li><div><strong>신청하기</strong><p>마음에 드는 물건에 ‘교환할래요’를 눌러요.</p></div></li>' +
+            '<li><div><strong>만나서 바꾸기</strong><p>상대도 좋다고 하면 채팅으로 약속을 정해요.</p></div></li>' +
+          '</ol>' +
+        '</section>' +
+
         '<section class="ranking" aria-labelledby="ranking-title">' +
           '<div class="ranking-head">' +
             '<div>' +
-              '<p class="eyebrow">인기 순위</p>' +
               '<h2 class="section-title" id="ranking-title">가장 많이 찾는 물건</h2>' +
             '</div>' +
             '<p class="ranking-note">받고 싶은 종류로 고른 학생 수예요.</p>' +
@@ -123,6 +113,8 @@
           '</div>' +
         '</section>' +
       '</div>';
+
+    core.addCleanup(window.Barter.stage.mount(appEl.querySelector('#stage'), { still: core.REDUCE_MOTION }));
 
     const grid = appEl.querySelector('#item-grid');
     const countEl = appEl.querySelector('#browse-count');
