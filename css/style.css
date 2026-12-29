@@ -4182,3 +4182,14 @@ dialog.report-dialog {
 .home .browse {
   scroll-margin-top: 104px;
 }
+
+/* 3D를 지원하지 않는 기기에서는 같은 장면을 그림으로 보여 줍니다. */
+.stage--flat .stage-canvas {
+  background: url("../assets/shirt.webp") center 66% / auto 42% no-repeat;
+}
+
+@media (max-aspect-ratio: 1 / 1) {
+  .stage--flat .stage-canvas {
+    background-size: 74% auto;
+  }
+}

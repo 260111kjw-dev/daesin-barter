@@ -66,7 +66,7 @@ vec2 pencil(vec3 p){
   float h=hex(p.xz,r)-.012;
   float cone=(length(p.xz)-(p.y+1.24)*.40)*.90;
   float body=max(max(h,cone),p.y-.86);
-  float wood=body; 
+  float wood=body;
   float m=0.;
   if(length(p.xz)*2.5-(p.y+1.24)>-.06 && p.y<-.80) m=2.;
   if(p.y<-1.06) m=3.;
@@ -125,11 +125,11 @@ void main(){
   for(int i=0;i<110;i++){
     vec2 d=map(ro+rd*t);
     float k=d.x/t; if(k<md){md=k;mt=t;}
-    if(d.x<.0007*t){hit=vec2(t,d.y);break;}
+    if(d.x<px*.22*t){hit=vec2(t,d.y);break;}
     t+=d.x*mix(.80,.42,uT*(1.-uT)*4.); if(t>tm)break;
   }
   float cov=1.;
-  if(hit.x<0.){ cov=smoothstep(px*1.1,0.,md); if(cov<=0.){gl_FragColor=vec4(0.);return;} t=mt; hit=vec2(t,map(ro+rd*t).y); }
+  if(hit.x<0.){ cov=1.-smoothstep(px*.22,px*1.5,md); if(cov<=0.){gl_FragColor=vec4(0.);return;} t=mt; hit=vec2(t,map(ro+rd*t).y); }
   vec3 p=ro+rd*hit.x,n=normal(p),v=-rd,r=reflect(rd,n);
   float w=uT*(1.-uT)*4.;
   vec3 al=mix(mix(base(uA,hit.y),base(uB,hit.y),uT),mix(base(uA,0.),base(uB,0.),uT),smoothstep(0.,.35,w));
@@ -230,7 +230,7 @@ void main(){
       const h = canvas.clientHeight;
       // 화면이 커도 그리는 점의 수를 제한해 느린 기기에서도 부드럽게 보이게 합니다.
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const limit = Math.sqrt(1500000 / Math.max(1, w * h * dpr * dpr));
+      const limit = Math.sqrt(2000000 / Math.max(1, w * h * dpr * dpr));
       const k = dpr * Math.min(1, limit) * quality;
       const cw = Math.max(1, Math.round(w * k));
       const ch = Math.max(1, Math.round(h * k));
