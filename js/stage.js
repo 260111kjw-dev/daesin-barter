@@ -102,13 +102,13 @@ vec3 normal(vec3 p){
 }
 vec3 base(float id,float m){
   if(m>5.5)return vec3(.95);
-  if(m>4.5)return vec3(.62,.20,.20);
+  if(m>4.5)return vec3(.50,.16,.42);
   if(m>3.5)return vec3(.55);
   if(m>2.5)return vec3(.015);
   if(m>1.5)return vec3(.66,.47,.29);
   if(m>.5)return vec3(.80,.78,.74);
-  if(id<.5)return vec3(.040,.046,.062);
-  if(id<1.5)return vec3(.010,.022,.075);
+  if(id<.5)return vec3(.044,.036,.075);
+  if(id<1.5)return vec3(.030,.012,.085);
   if(id<2.5)return vec3(.018,.019,.024);
   return vec3(.95);
 }
@@ -133,10 +133,10 @@ void main(){
   vec3 p=ro+rd*hit.x,n=normal(p),v=-rd,r=reflect(rd,n);
   float w=uT*(1.-uT)*4.;
   vec3 al=mix(mix(base(uA,hit.y),base(uB,hit.y),uT),mix(base(uA,0.),base(uB,0.),uT),smoothstep(0.,.35,w));
-  // 두 사람의 빛: 파랑과 주황이 물건이 바뀔 때마다 자리를 바꿉니다.
+  // 두 사람의 빛: 보라와 청록이 물건이 바뀔 때마다 자리를 바꿉니다.
   float sw=uSwap*PI;
   vec3 l1=normalize(vec3(-cos(sw)*1.5,.35,sin(sw)*.9-.25)),l2=normalize(vec3(cos(sw)*1.5,.15,-sin(sw)*.9-.25));
-  vec3 c1=vec3(.03,.28,1.),c2=vec3(1.,.36,.07);
+  vec3 c1=vec3(.34,.10,1.),c2=vec3(.06,.62,.78);
   vec3 key=normalize(vec3(-.35,1.1,.85));
   float ao=clamp(map(p+n*.09).x/.09,.0,1.)*.6+.4;
   float nv=max(dot(n,v),0.),fr=pow(1.-nv,3.);
@@ -157,8 +157,9 @@ void main(){
   col+=gl*hue*fr*.20*(1.-paper);
   col*=ao;
   col=(col*(2.51*col+.03))/(col*(2.43*col+.59)+.14);
-  col=mix(col,vec3(1.),step(2.5,uB)*smoothstep(.35,1.,uT));
-  if(uA>2.5)col=vec3(1.);
+  vec3 door=mix(vec3(.17,.06,.72),vec3(.40,.27,1.),clamp(p.y*.7+.5,0.,1.));
+  col=mix(col,door,step(2.5,uB)*smoothstep(.35,1.,uT));
+  if(uA>2.5)col=door;
   col=pow(clamp(col,0.,1.),vec3(1./2.2));
   gl_FragColor=vec4(col*cov,cov);
 }`;
@@ -292,7 +293,8 @@ void main(){
       const gh = side + (h - side) * open;
       const x = (w - gw) / 2;
       const y = (h - gh) / 2;
-      gate.style.opacity = span(p, 0.89, 0.905).toFixed(3);
+      gate.style.opacity = (span(p, 0.89, 0.905) * (1 - ease(span(p, 0.935, 0.995)))).toFixed(3);
+      canvas.style.opacity = (1 - span(p, 0.905, 0.915)).toFixed(3);
       gate.style.clipPath = 'inset(' + y.toFixed(1) + 'px ' + x.toFixed(1) + 'px round ' + (side * 0.055 * (1 - open)).toFixed(1) + 'px)';
     }
 
@@ -316,7 +318,7 @@ void main(){
       header(shown);
       if (visible) {
         dom(shown);
-        if (shown < 0.93) draw(shown, still ? 0 : now);
+        if (shown < 0.92) draw(shown, still ? 0 : now);
         // 한 장 그리는 데 오래 걸리면 선명도를 조금씩 낮춥니다.
         if (last && dt > 30) slow += 1; else slow = Math.max(0, slow - 0.5);
         if (slow > 10 && quality > 0.55) { quality *= 0.8; slow = 0; }

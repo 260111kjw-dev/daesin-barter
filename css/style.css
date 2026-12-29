@@ -1,22 +1,27 @@
 /* ==========================================================================
    물물교환 — 대전대신고 학생 물물교환
-   흰 바탕 · 큰 글씨 · 넓은 여백 · 큰 사진 · 포인트 색 하나(#0051ff)
+   검은 바탕과 보랏빛 오로라 · 큰 글씨 · 넓은 여백 · 큰 사진 · 포인트 색 하나(보라)
    모바일 우선(mobile-first)
    ========================================================================== */
 
 :root {
-  --accent: #0051ff;
-  --accent-strong: #0043d6;
-  --accent-soft: rgba(0, 81, 255, 0.08);
-  --ink: #1d1d1f;
-  --muted: #6e6e73;
-  --surface: #f5f5f7;
-  --surface-strong: #e8e8ed;
-  --line: rgba(0, 0, 0, 0.08);
-  --line-strong: #d2d2d7;
-  --danger: #d70015;
-  --danger-soft: #fff1f1;
-  --success: #1b8a3a;
+  color-scheme: dark;
+  --accent-text: #b9a6ff;
+  --raise: rgba(255, 255, 255, 0.075);
+  --solid: #14101f;
+  --fill-danger: #d9304a;
+  --accent: #6d49f7;
+  --accent-strong: #5b38e0;
+  --accent-soft: rgba(139, 108, 255, 0.16);
+  --ink: #f5f3ff;
+  --muted: #aaa4bd;
+  --surface: rgba(255, 255, 255, 0.065);
+  --surface-strong: rgba(255, 255, 255, 0.13);
+  --line: rgba(255, 255, 255, 0.1);
+  --line-strong: rgba(255, 255, 255, 0.2);
+  --danger: #ff7583;
+  --danger-soft: rgba(255, 90, 110, 0.14);
+  --success: #6fe3a8;
   --radius-xl: 32px;
   --radius-lg: 24px;
   --radius-md: 16px;
@@ -45,7 +50,7 @@ html {
 
 body {
   margin: 0;
-  background: #fff;
+  background: transparent;
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: 16px;
@@ -58,7 +63,7 @@ body {
 }
 
 ::selection {
-  background: rgba(0, 81, 255, 0.18);
+  background: rgba(139, 108, 255, 0.45);
 }
 
 a {
@@ -75,7 +80,7 @@ img {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-text);
   outline-offset: 2px;
 }
 
@@ -106,7 +111,7 @@ img {
   padding: 10px 16px;
   border-radius: 12px;
   background: var(--ink);
-  color: #fff;
+  color: #120d1f;
   font-weight: 600;
   font-size: 15px;
   text-decoration: none;
@@ -126,7 +131,7 @@ img {
   top: 0;
   z-index: 60;
   padding-top: env(safe-area-inset-top);
-  background: rgba(255, 255, 255, 0.72);
+  background: rgba(6, 4, 12, 0.6);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   backdrop-filter: saturate(180%) blur(20px);
   border-bottom: 1px solid var(--line);
@@ -275,7 +280,7 @@ img {
 }
 
 .btn-ghost {
-  color: var(--accent);
+  color: var(--accent-text);
   padding-left: 16px;
   padding-right: 16px;
 }
@@ -285,21 +290,21 @@ img {
 }
 
 .btn-danger {
-  background: var(--danger);
+  background: var(--fill-danger);
   color: #fff;
 }
 
 .btn-danger:hover:not(:disabled) {
-  background: #b80012;
+  background: #bf2039;
 }
 
 .btn-danger-soft {
   background: var(--danger-soft);
-  color: #c4000f;
+  color: #ff8a96;
 }
 
 .btn-danger-soft:hover:not(:disabled) {
-  background: #ffe0e0;
+  background: rgba(255, 90, 110, 0.24);
 }
 
 .btn-lg {
@@ -330,7 +335,7 @@ img {
 }
 
 .spinner--dark {
-  color: var(--accent);
+  color: var(--accent-text);
   width: 22px;
   height: 22px;
   border-width: 2.5px;
@@ -390,7 +395,7 @@ img {
   margin-bottom: 22px;
   border-radius: 24px;
   background: var(--surface);
-  color: var(--accent);
+  color: var(--accent-text);
   display: grid;
   place-items: center;
 }
@@ -440,15 +445,15 @@ img {
   height: 64px;
   margin-bottom: 18px;
   border-radius: 20px;
-  background: #fff;
-  color: var(--accent);
+  background: var(--raise);
+  color: var(--accent-text);
   display: grid;
   place-items: center;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
 .empty-icon--danger {
-  background: #fff;
+  background: var(--raise);
   color: var(--danger);
 }
 
@@ -474,14 +479,14 @@ img {
 
 .eyebrow {
   margin: 0;
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 15px;
   font-weight: 700;
   letter-spacing: -0.01em;
 }
 
 .accent {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .back-link {
@@ -490,7 +495,7 @@ img {
   gap: 2px;
   margin: 0 0 14px -6px;
   padding: 6px 4px;
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 15px;
   font-weight: 650;
   text-decoration: none;
@@ -564,7 +569,7 @@ img {
   aspect-ratio: 4 / 4.7;
   padding: 10px;
   border-radius: 28px;
-  background: #fff;
+  background: var(--raise);
   box-shadow: var(--shadow-card);
   display: flex;
   flex-direction: column;
@@ -599,7 +604,7 @@ img {
 
 .art-thumb--back {
   background: linear-gradient(160deg, #e9efff, #d6e1ff);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .art-thumb--front {
@@ -699,8 +704,8 @@ img {
 
 .search:focus-within {
   border-color: var(--accent);
-  background: #fff;
-  box-shadow: 0 0 0 4px rgba(0, 81, 255, 0.12);
+  background: var(--raise);
+  box-shadow: 0 0 0 4px rgba(139, 108, 255, 0.25);
 }
 
 .search input {
@@ -717,7 +722,7 @@ img {
 }
 
 .search input::placeholder {
-  color: #8e8e93;
+  color: #8f88a3;
   font-weight: 500;
 }
 
@@ -735,7 +740,7 @@ img {
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.07);
+  background: rgba(255, 255, 255, 0.12);
   color: var(--muted);
   display: grid;
   place-items: center;
@@ -766,7 +771,7 @@ img {
   padding: 9px 16px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: #fff;
+  background: var(--raise);
   color: var(--ink);
   font-family: inherit;
   font-size: 14.5px;
@@ -784,7 +789,7 @@ img {
 .chip.is-active {
   background: var(--ink);
   border-color: var(--ink);
-  color: #fff;
+  color: #120d1f;
 }
 
 .item-grid {
@@ -833,7 +838,7 @@ img {
 }
 
 .item-card-link:hover .item-title {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .item-badge {
@@ -842,7 +847,7 @@ img {
   top: 12px;
   padding: 5px 11px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.88);
+  background: rgba(12, 8, 24, 0.66);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   color: var(--ink);
@@ -864,7 +869,7 @@ img {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 13.5px;
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -1033,7 +1038,7 @@ img {
 
 .auth-switch a {
   margin-left: 4px;
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 650;
   text-decoration: none;
 }
@@ -1060,7 +1065,7 @@ img {
 .notice-icon {
   flex: none;
   margin-top: 1px;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .notice ul {
@@ -1152,7 +1157,7 @@ img {
 
 .field select:invalid,
 .field select option[value=""] {
-  color: #8e8e93;
+  color: #8f88a3;
 }
 
 .field select option {
@@ -1170,7 +1175,7 @@ img {
 .field input[type="text"]::placeholder,
 .field input[type="password"]::placeholder,
 .field textarea::placeholder {
-  color: #8e8e93;
+  color: #8f88a3;
   font-weight: 500;
 }
 
@@ -1179,8 +1184,8 @@ img {
 .field select:focus,
 .field textarea:focus {
   border-color: var(--accent);
-  background-color: #fff;
-  box-shadow: 0 0 0 4px rgba(0, 81, 255, 0.12);
+  background-color: var(--raise);
+  box-shadow: 0 0 0 4px rgba(139, 108, 255, 0.25);
 }
 
 .field textarea:focus {
@@ -1188,13 +1193,13 @@ img {
 }
 
 .field input:-webkit-autofill {
-  -webkit-box-shadow: 0 0 0 1000px var(--surface) inset;
+  -webkit-box-shadow: 0 0 0 1000px #1b1629 inset;
   -webkit-text-fill-color: var(--ink);
   caret-color: var(--ink);
 }
 
 .field input:-webkit-autofill:focus {
-  -webkit-box-shadow: 0 0 0 1000px #fff inset;
+  -webkit-box-shadow: 0 0 0 1000px #1b1629 inset;
 }
 
 .field.has-error input[type="text"],
@@ -1205,7 +1210,7 @@ img {
 .field select[aria-invalid="true"],
 .field textarea[aria-invalid="true"] {
   border-color: var(--danger);
-  background-color: #fff8f8;
+  background-color: rgba(255, 90, 110, 0.08);
   box-shadow: 0 0 0 3px rgba(215, 0, 21, 0.1);
 }
 
@@ -1238,7 +1243,7 @@ img {
 }
 
 .pw-toggle:hover {
-  background: rgba(0, 0, 0, 0.06);
+  background: rgba(255, 255, 255, 0.1);
   color: var(--ink);
 }
 
@@ -1291,7 +1296,7 @@ img {
 
 .alert-error {
   background: var(--danger-soft);
-  color: #b3000f;
+  color: #ff9aa4;
 }
 
 .choice-grid {
@@ -1327,7 +1332,7 @@ img {
   padding: 8px 10px;
   border: 1.5px solid var(--line-strong);
   border-radius: 14px;
-  background: #fff;
+  background: var(--raise);
   color: var(--ink);
   font-size: 15px;
   font-weight: 600;
@@ -1345,7 +1350,7 @@ img {
 }
 
 .choice input:focus-visible + label {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-text);
   outline-offset: 2px;
 }
 
@@ -1356,7 +1361,7 @@ img {
 }
 
 .field.has-error .choice label {
-  border-color: rgba(215, 0, 21, 0.5);
+  border-color: rgba(255, 90, 110, 0.6);
 }
 
 .choice--wide {
@@ -1423,7 +1428,7 @@ img {
   padding: 3px 9px;
   border-radius: 999px;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -1469,11 +1474,11 @@ img {
   height: 60px;
   margin-bottom: 4px;
   border-radius: 20px;
-  background: #fff;
-  color: var(--accent);
+  background: var(--raise);
+  color: var(--accent-text);
   display: grid;
   place-items: center;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 2px 8px rgba(255, 255, 255, 0.1);
 }
 
 .photo-drop-title {
@@ -1561,7 +1566,7 @@ img {
 
 .privacy-note .icon {
   margin-top: 1px;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .field-row {
@@ -1641,7 +1646,7 @@ img {
   padding: 8px 14px;
   border-radius: 999px;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 15px;
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -1701,7 +1706,7 @@ img {
 
 .detail-note .icon {
   margin-top: 1px;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .detail-actions {
@@ -1845,7 +1850,7 @@ img {
   display: flex;
   align-items: center;
   gap: 5px;
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 13px;
   font-weight: 700;
 }
@@ -1865,7 +1870,7 @@ img {
 }
 
 .my-item-title:hover {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .my-item-meta {
@@ -1912,7 +1917,7 @@ img {
   max-width: 100%;
   padding: 12px 18px;
   border-radius: 999px;
-  background: rgba(29, 29, 31, 0.92);
+  background: rgba(38, 30, 62, 0.94);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
   color: #fff;
@@ -1937,7 +1942,7 @@ img {
 }
 
 .toast--error {
-  background: rgba(196, 0, 15, 0.94);
+  background: rgba(150, 24, 48, 0.96);
 }
 
 dialog.dialog {
@@ -1947,7 +1952,7 @@ dialog.dialog {
   padding: 0;
   border: 0;
   border-radius: 28px;
-  background: #fff;
+  background: var(--solid);
   color: var(--ink);
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.25);
 }
@@ -1957,7 +1962,7 @@ dialog.dialog[open] {
 }
 
 dialog.dialog::backdrop {
-  background: rgba(0, 0, 0, 0.36);
+  background: rgba(4, 2, 10, 0.68);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
 }
@@ -2042,7 +2047,7 @@ dialog.dialog::backdrop {
 
 .footer-meta {
   margin: 4px 0 0;
-  color: #86868b;
+  color: #8f88a3;
   font-size: 12.5px;
   line-height: 1.5;
 }
@@ -2050,7 +2055,7 @@ dialog.dialog::backdrop {
 .noscript {
   padding: 16px;
   background: var(--danger-soft);
-  color: #b3000f;
+  color: #ff9aa4;
   font-weight: 600;
   text-align: center;
 }
@@ -2132,12 +2137,12 @@ dialog.dialog::backdrop {
 }
 
 .item-badge--reserved {
-  background: rgba(29, 29, 31, 0.88);
+  background: rgba(12, 8, 24, 0.86);
   color: #fff;
 }
 
 .item-badge--done {
-  background: rgba(255, 255, 255, 0.94);
+  background: rgba(12, 8, 24, 0.66);
   color: var(--muted);
 }
 
@@ -2158,23 +2163,23 @@ dialog.dialog::backdrop {
 }
 
 .status-chip--available {
-  background: rgba(27, 138, 58, 0.1);
+  background: rgba(111, 227, 168, 0.14);
   color: var(--success);
 }
 
 .status-chip--reserved {
   background: var(--ink);
-  color: #fff;
+  color: #120d1f;
 }
 
 .status-chip--accepted {
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .status-chip--pending {
-  background: #fff1d6;
-  color: #8a5200;
+  background: rgba(255, 190, 90, 0.16);
+  color: #ffd08a;
 }
 
 .status-chip--completed {
@@ -2248,8 +2253,8 @@ dialog.dialog::backdrop {
   width: 46px;
   height: 46px;
   border-radius: 16px;
-  background: #fff;
-  color: var(--accent);
+  background: var(--raise);
+  color: var(--accent-text);
   display: grid;
   place-items: center;
 }
@@ -2295,7 +2300,7 @@ dialog.dialog::backdrop {
 }
 
 .panel--match {
-  background: #f1f5ff;
+  background: rgba(120, 84, 255, 0.15);
 }
 
 .panel-head {
@@ -2342,7 +2347,7 @@ dialog.dialog::backdrop {
   gap: 10px 14px;
   padding: 12px;
   border-radius: var(--radius-lg);
-  background: #fff;
+  background: var(--raise);
 }
 
 .match-thumb {
@@ -2403,7 +2408,7 @@ dialog.dialog::backdrop {
 }
 
 .match-title:hover {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .match-meta {
@@ -2457,7 +2462,7 @@ dialog.dialog::backdrop {
   display: block;
   aspect-ratio: 1 / 1;
   border-radius: 18px;
-  background: #fff;
+  background: var(--raise);
   overflow: hidden;
 }
 
@@ -2494,7 +2499,7 @@ dialog.dialog::backdrop {
 }
 
 .pair-side:hover .pair-title {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .pair-nick {
@@ -2514,7 +2519,7 @@ dialog.dialog::backdrop {
   margin-top: 20px;
   border-radius: 50%;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
   display: grid;
   place-items: center;
 }
@@ -2656,7 +2661,7 @@ dialog.dialog::backdrop {
 .ex-card .btn-secondary,
 .exchange-card .btn-secondary,
 .panel .btn-secondary {
-  background: #fff;
+  background: var(--raise);
 }
 
 .ex-card .btn-secondary:hover:not(:disabled),
@@ -2700,7 +2705,7 @@ dialog.dialog::backdrop {
   gap: 12px;
   padding: 18px 16px;
   border-radius: var(--radius-lg);
-  background: #fff;
+  background: var(--raise);
 }
 
 .ex-state-text {
@@ -2729,7 +2734,7 @@ dialog.dialog::backdrop {
   padding: 10px 13px;
   border-radius: 14px;
   background: var(--accent-soft);
-  color: var(--accent-strong);
+  color: var(--accent-text);
   font-size: 14px;
   font-weight: 600;
   line-height: 1.45;
@@ -2752,7 +2757,7 @@ dialog.dialog::backdrop {
   gap: 14px;
   padding: 18px 16px;
   border-radius: var(--radius-lg);
-  background: #eef8f0;
+  background: rgba(111, 227, 168, 0.1);
 }
 
 .ex-done-icon {
@@ -2760,7 +2765,7 @@ dialog.dialog::backdrop {
   width: 52px;
   height: 52px;
   border-radius: 18px;
-  background: #fff;
+  background: var(--raise);
   color: var(--success);
   display: grid;
   place-items: center;
@@ -2782,7 +2787,7 @@ dialog.dialog::backdrop {
 }
 
 .ex-done--cancelled {
-  background: #fff;
+  background: var(--raise);
 }
 
 .ex-done--cancelled .ex-done-icon {
@@ -2805,14 +2810,14 @@ dialog.dialog::backdrop {
   gap: 12px;
   padding: 14px 16px;
   border-radius: var(--radius-lg);
-  background: #fff3e0;
-  color: #7a4a00;
+  background: rgba(255, 190, 90, 0.12);
+  color: #ffd9a0;
 }
 
 .chat-safety-icon {
   flex: none;
   margin-top: 1px;
-  color: #b25e00;
+  color: #ffc46b;
 }
 
 .chat-safety strong {
@@ -2854,7 +2859,7 @@ dialog.dialog::backdrop {
   gap: 5px;
   padding: 3px 9px;
   border-radius: 999px;
-  background: #fff;
+  background: var(--raise);
   color: var(--muted);
   font-size: 12px;
   font-weight: 650;
@@ -2873,7 +2878,7 @@ dialog.dialog::backdrop {
 .chat-live[data-state="CHANNEL_ERROR"],
 .chat-live[data-state="TIMED_OUT"],
 .chat-live[data-state="CLOSED"] {
-  color: #b25e00;
+  color: #ffc46b;
 }
 
 .live-dot {
@@ -2892,7 +2897,7 @@ dialog.dialog::backdrop {
   padding: 5px 12px;
   border: 1px solid var(--line-strong);
   border-radius: 999px;
-  background: #fff;
+  background: var(--raise);
   color: var(--muted);
   font-family: inherit;
   font-size: 13.5px;
@@ -2921,7 +2926,7 @@ dialog.dialog::backdrop {
   max-height: min(52vh, 460px);
   padding: 14px 12px;
   border-radius: var(--radius-lg);
-  background: #fff;
+  background: var(--raise);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -3014,8 +3019,8 @@ dialog.dialog::backdrop {
   width: 36px;
   height: 36px;
   border-radius: 12px;
-  background: #fff;
-  color: var(--accent);
+  background: var(--raise);
+  color: var(--accent-text);
   display: grid;
   place-items: center;
 }
@@ -3067,13 +3072,13 @@ dialog.dialog::backdrop {
   min-height: 38px;
   padding: 7px 15px;
   border-color: var(--line-strong);
-  background: #fff;
+  background: var(--raise);
 }
 
 .chip--place:hover:not(:disabled) {
   border-color: var(--accent);
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .chip--place:disabled {
@@ -3095,7 +3100,7 @@ dialog.dialog::backdrop {
   border: 1.5px solid transparent;
   border-radius: 999px;
   outline: none;
-  background: #fff;
+  background: var(--raise);
   color: var(--ink);
   font-family: inherit;
   font-size: 16px;
@@ -3104,12 +3109,12 @@ dialog.dialog::backdrop {
 }
 
 .chat-form input::placeholder {
-  color: #8e8e93;
+  color: #8f88a3;
 }
 
 .chat-form input:focus {
   border-color: var(--accent);
-  box-shadow: 0 0 0 4px rgba(0, 81, 255, 0.12);
+  box-shadow: 0 0 0 4px rgba(139, 108, 255, 0.25);
 }
 
 .chat-send {
@@ -3129,7 +3134,7 @@ dialog.dialog::backdrop {
   margin: 0;
   padding: 12px 14px;
   border-radius: var(--radius-md);
-  background: #fff;
+  background: var(--raise);
   color: var(--muted);
   font-size: 14px;
   line-height: 1.5;
@@ -3224,7 +3229,7 @@ dialog.report-dialog {
 .ranking-empty .icon {
   flex: none;
   margin-top: 1px;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .ranking-ol {
@@ -3250,7 +3255,7 @@ dialog.report-dialog {
 }
 
 .rank-link:hover {
-  background: #eceff5;
+  background: rgba(255, 255, 255, 0.11);
 }
 
 .rank-no {
@@ -3259,7 +3264,7 @@ dialog.report-dialog {
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--raise);
   color: var(--muted);
   font-size: 14px;
   font-weight: 800;
@@ -3301,7 +3306,7 @@ dialog.report-dialog {
 }
 
 .rank-cat {
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 12.5px;
   font-weight: 700;
   line-height: 1.4;
@@ -3335,7 +3340,7 @@ dialog.report-dialog {
   gap: 3px;
   padding: 4px 10px;
   border-radius: 999px;
-  background: #fff;
+  background: var(--raise);
   color: var(--muted);
   font-size: 12.5px;
   font-weight: 600;
@@ -3344,7 +3349,7 @@ dialog.report-dialog {
 }
 
 .rank-count strong {
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 14px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
@@ -3688,7 +3693,7 @@ dialog.report-dialog {
   margin-left: 4px;
   padding: 0 5px;
   border-radius: 999px;
-  background: var(--danger);
+  background: var(--fill-danger);
   color: #fff;
   font-size: 11.5px;
   font-weight: 800;
@@ -3710,7 +3715,7 @@ dialog.report-dialog {
   margin-right: 8px;
   padding: 2px 8px;
   border-radius: 999px;
-  background: var(--danger);
+  background: var(--fill-danger);
   color: #fff;
   font-size: 11.5px;
   font-weight: 700;
@@ -3737,7 +3742,7 @@ dialog.report-dialog {
   gap: 10px;
   padding: 14px;
   border-radius: var(--radius-md);
-  background: #fff;
+  background: var(--raise);
 }
 
 .plan-title {
@@ -3782,7 +3787,7 @@ dialog.report-dialog {
 
 .plan-send:not(:disabled) {
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .rank-link--cat {
@@ -3801,7 +3806,7 @@ dialog.report-dialog {
 
 .match-row .btn-secondary:not(:disabled) {
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .match-row .btn-secondary:disabled {
@@ -3813,7 +3818,7 @@ dialog.report-dialog {
    -------------------------------------------------------------------------- */
 
 .nav-link[aria-current="page"] {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .steps {
@@ -3973,8 +3978,8 @@ dialog.report-dialog {
 .stage {
   position: relative;
   height: 460vh;
+  height: 460svh;
   margin-top: calc(-1 * (var(--header-h) + 1px));
-  background: #000;
   color: #fff;
 }
 
@@ -4066,7 +4071,7 @@ dialog.report-dialog {
   position: absolute;
   inset: 0;
   z-index: 2;
-  background: #fff;
+  background: radial-gradient(120% 90% at 50% 20%, #b9a4ff 0%, #8a66ff 38%, #4a26c9 100%);
   opacity: 0;
   pointer-events: none;
 }
@@ -4185,11 +4190,202 @@ dialog.report-dialog {
 
 /* 3D를 지원하지 않는 기기에서는 같은 장면을 그림으로 보여 줍니다. */
 .stage--flat .stage-canvas {
-  background: url("../assets/shirt.webp") center 66% / auto 42% no-repeat;
+  background: url("../assets/shirt.webp?v=2") center 66% / auto 42% no-repeat;
 }
 
 @media (max-aspect-ratio: 1 / 1) {
   .stage--flat .stage-canvas {
     background-size: 74% auto;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   검은 바탕 · 오로라 · 유리 같은 면
+   -------------------------------------------------------------------------- */
+
+html {
+  background: #040208;
+}
+
+#aurora {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  background:
+    radial-gradient(70% 45% at 28% 88%, rgba(96, 52, 255, 0.42), transparent 70%),
+    radial-gradient(60% 40% at 78% 70%, rgba(168, 48, 220, 0.3), transparent 70%),
+    #040208;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+  pointer-events: none;
+}
+
+#aurora.is-ready,
+.no-aurora #aurora {
+  opacity: 1;
+}
+
+.btn-primary,
+.brand-mark {
+  background: linear-gradient(180deg, #7f5dfc 0%, #6340ee 100%);
+}
+
+.btn-primary {
+  box-shadow: 0 10px 34px rgba(104, 66, 255, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, #8d6dff 0%, #6f4df8 100%);
+}
+
+.btn-secondary,
+.search,
+.chip,
+.panel,
+.ex-card,
+.my-item,
+.spec-list,
+.exchange-card,
+.chat,
+.rank-link,
+.status-panel,
+.empty {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+
+.chip {
+  border-color: transparent;
+}
+
+.item-media,
+.detail-media,
+.my-thumb,
+.match-thumb,
+.pair-media {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.item-badge {
+  color: #fff;
+}
+
+.item-badge--match {
+  background: linear-gradient(180deg, #7f5dfc, #6340ee);
+}
+
+.site-footer {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(4, 2, 8, 0.5);
+}
+
+dialog.dialog {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--ink);
+}
+
+.on-stage .site-header {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.field select option {
+  background: #14101f;
+  color: #f5f3ff;
+}
+
+/* 첫 화면의 문이 열리며 목록이 그 사이로 올라옵니다. */
+.stage:not(.stage--still):not(.stage--flat) + .home {
+  position: relative;
+  z-index: 3;
+  margin-top: -34vh;
+  margin-top: -34svh;
+}
+
+.stage--flat .stage-canvas {
+  mix-blend-mode: screen;
+}
+
+/* 화면 이동: 이전 화면은 뒤로 물러나고 다음 화면이 앞으로 떠오릅니다. */
+.site-header {
+  view-transition-name: site-header;
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(site-header) {
+  z-index: 2;
+}
+
+::view-transition-old(root) {
+  animation: page-out 0.26s ease both;
+}
+
+::view-transition-new(root) {
+  animation: page-in 0.6s ease both;
+}
+
+::view-transition-group(item-photo) {
+  animation-duration: 0.62s;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.view-enter {
+  animation: view-in 0.75s cubic-bezier(0.22, 0.8, 0.24, 1) both;
+}
+
+@keyframes view-in {
+  from {
+    opacity: 0;
+    transform: translateY(26px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 아래로 내리면 다음 묶음이 차분하게 떠오릅니다. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .home .steps,
+    .home .ranking {
+      animation: section-in linear both;
+      animation-timeline: view();
+      animation-range: entry 5% entry 60%;
+    }
+  }
+}
+
+@keyframes section-in {
+  from {
+    opacity: 0;
+    transform: translateY(56px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view-enter {
+    animation: none;
   }
 }

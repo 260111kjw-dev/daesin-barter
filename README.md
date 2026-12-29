@@ -67,13 +67,14 @@ python3 -m http.server 5173
 ```
 index.html                     앱 껍데기(헤더/본문/푸터/확인 대화상자 + 스크립트 순서)
 assets/favicon.svg             사이트 아이콘
-css/style.css                  전체 스타일(모바일 우선, 넓은 여백, 파란 포인트 색 하나)
+css/style.css                  전체 스타일(모바일 우선, 넓은 여백, 검은 바탕·보랏빛 오로라)
 vendor/supabase-js-2.121.0.min.js  Supabase JS(브라우저용 UMD 빌드) + 라이선스
 vendor/heic2any.min.js         HEIC→JPG 변환 도구(heic2any 0.0.4, MIT · 필요할 때만 불러옴)
 js/config.js                   공개 설정(URL, 공개 키, 버킷 이름, 페이지 크기)
 js/api.js                      상수, 아이디 변환·검증, Auth·DB·Storage·교환/채팅 호출
 js/ui.js                       이스케이프, 토스트, 아이콘 등 화면 도우미
 js/image.js                    사진 축소·재인코딩(EXIF/GPS 제거) · HEIC 변환
+js/aurora.js                   모든 화면 뒤에서 흐르는 오로라(WebGL)
 js/stage.js                    홈 첫 화면의 3D 장면(스크롤에 맞춰 교복→문제집→연필→목록, WebGL 셰이더)
 js/views/home.js               홈: 첫 화면, 인기 순위, 검색, 종류 필터, 목록, 더 보기, 교환 가능! 배지
 js/views/auth.js               로그인 / 회원가입

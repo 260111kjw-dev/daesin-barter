@@ -605,26 +605,28 @@
   }
 
   /**
-   * 목록의 사진이 커지며 상세 화면으로, 돌아올 때는 다시 작아지며 목록으로 이어집니다.
+   * 화면을 옮길 때 이전 화면이 사라지고 다음 화면이 떠오르게 이어 줍니다.
+   * 목록과 상세 사이에서는 누른 사진이 그대로 커지거나 작아지며 따라갑니다.
    * 브라우저가 지원하지 않거나 움직임 줄이기를 켰으면 바로 화면만 바꿉니다.
    */
   function morphRoute() {
     const from = currentRoute.path;
     const to = parseHash(location.hash).path;
-    const opening = from === '/' && itemIdOf(to);
-    const closing = to === '/' && itemIdOf(from);
-    const source = opening ? cardMedia(opening) : (closing ? APP.querySelector('.detail-media') : null);
-    if (!source || REDUCE_MOTION || document.hidden || typeof document.startViewTransition !== 'function') {
+    if (REDUCE_MOTION || document.hidden || typeof document.startViewTransition !== 'function') {
       handleRoute();
       return;
     }
-    source.style.viewTransitionName = 'item-photo';
+    const opening = from === '/' && itemIdOf(to);
+    const closing = to === '/' && itemIdOf(from);
+    const source = opening ? cardMedia(opening) : (closing ? APP.querySelector('.detail-media') : null);
+    if (source) source.style.viewTransitionName = 'item-photo';
     let landed = null;
     const move = document.startViewTransition(async function () {
       const wait = function (ms) { return new Promise(function (done) { window.setTimeout(done, ms); }); };
-      source.style.viewTransitionName = '';
+      if (source) source.style.viewTransitionName = '';
       // 인터넷이 느리면 오래 멈춰 있지 않고 바로 넘어갑니다.
-      await Promise.race([handleRoute(), wait(1200)]);
+      await Promise.race([handleRoute(), wait(source ? 1200 : 600)]);
+      if (!source) return;
       landed = opening ? APP.querySelector('.detail-media') : cardMedia(closing);
       if (!landed) return;
       const img = landed.querySelector('img');
